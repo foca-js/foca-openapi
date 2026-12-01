@@ -2,12 +2,37 @@ import type { OpenAPIV3 } from 'openapi-types';
 import { refToObject } from './ref-to-object';
 import { generateComments } from './generate-comments';
 
+/** request：去掉 readOnly；response：去掉 writeOnly */
+export type SchemaUsage = 'request' | 'response';
+
+const schemaFlag = (
+  raw: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
+  resolved: OpenAPIV3.SchemaObject,
+  flag: 'readOnly' | 'writeOnly',
+) => {
+  if (flag in raw && (raw as OpenAPIV3.SchemaObject)[flag] !== undefined) {
+    return !!(raw as OpenAPIV3.SchemaObject)[flag];
+  }
+  return !!resolved[flag];
+};
+
+const omitProperty = (
+  raw: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
+  resolved: OpenAPIV3.SchemaObject,
+  usage?: SchemaUsage,
+) => {
+  if (usage === 'request' && schemaFlag(raw, resolved, 'readOnly')) return true;
+  if (usage === 'response' && schemaFlag(raw, resolved, 'writeOnly')) return true;
+  return false;
+};
+
 export const parseSchema = (
   docs: OpenAPIV3.Document,
   schema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
+  usage?: SchemaUsage,
 ): string => {
   const parsed = refToObject(docs, schema);
-  const { ofType, nullable } = parseOf(docs, parsed);
+  const { ofType, nullable } = parseOf(docs, parsed, usage);
 
   if (ofType) return `(${ofType}${nullable})`;
 
@@ -48,19 +73,26 @@ export const parseSchema = (
       }
 
     case 'array':
-      return `((${parseSchema(docs, parsed.items)})[]${nullable})`;
+      return `((${parseSchema(docs, parsed.items, usage)})[]${nullable})`;
     case 'object': {
-      const requiredProperties = parsed.required || [];
-      const properties = Object.entries(parsed.properties || {}).map(([key, schema]) => {
-        const schemaObj = refToObject(docs, schema);
-        return `${generateComments(schemaObj)}"${key}"${requiredProperties.includes(key) ? '' : '?'}: ${parseSchema(docs, schemaObj)}`;
+      const visibleProperties = Object.entries(parsed.properties || {}).filter(
+        ([, propSchema]) => {
+          return !omitProperty(propSchema, refToObject(docs, propSchema), usage);
+        },
+      );
+      const requiredProperties = (parsed.required || []).filter((key) =>
+        visibleProperties.some(([name]) => name === key),
+      );
+      const properties = visibleProperties.map(([key, propSchema]) => {
+        const schemaObj = refToObject(docs, propSchema);
+        return `${generateComments(schemaObj)}"${key}"${requiredProperties.includes(key) ? '' : '?'}: ${parseSchema(docs, schemaObj, usage)}`;
       });
 
       let additionalType: string = '';
       if (parsed.additionalProperties === true) {
         additionalType = `{ [key: string]: unknown; }`;
       } else if (typeof parsed.additionalProperties === 'object') {
-        additionalType = `{ [key: string]: ${parseSchema(docs, refToObject(docs, parsed.additionalProperties))} }`;
+        additionalType = `{ [key: string]: ${parseSchema(docs, refToObject(docs, parsed.additionalProperties), usage)} }`;
       }
       if (additionalType) {
         additionalType = ' & ' + additionalType;
@@ -76,6 +108,7 @@ export const parseSchema = (
 const parseOf = (
   docs: OpenAPIV3.Document,
   schema: OpenAPIV3.SchemaObject,
+  usage?: SchemaUsage,
 ): { nullable: string; ofType: string } => {
   if (!schema.oneOf?.length && !schema.anyOf?.length && !schema.allOf?.length) {
     return {
@@ -103,19 +136,31 @@ const parseOf = (
 
   for (const one of oneOf) {
     oneTypes.add(
-      parseSchema(docs, { ...rest, ...additionalMergeOpts, ...refToObject(docs, one) }),
+      parseSchema(
+        docs,
+        { ...rest, ...additionalMergeOpts, ...refToObject(docs, one) },
+        usage,
+      ),
     );
   }
 
   for (const any of anyOf) {
     anyTypes.add(
-      parseSchema(docs, { ...rest, ...additionalMergeOpts, ...refToObject(docs, any) }),
+      parseSchema(
+        docs,
+        { ...rest, ...additionalMergeOpts, ...refToObject(docs, any) },
+        usage,
+      ),
     );
   }
 
   for (const all of allOf) {
     allTypes.add(
-      parseSchema(docs, { ...rest, ...additionalMergeOpts, ...refToObject(docs, all) }),
+      parseSchema(
+        docs,
+        { ...rest, ...additionalMergeOpts, ...refToObject(docs, all) },
+        usage,
+      ),
     );
   }
 

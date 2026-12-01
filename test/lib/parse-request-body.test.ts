@@ -191,6 +191,35 @@ test('required: false 时 body 可选', () => {
   expect(result.body.optional).toBe(true);
 });
 
+test('request 上下文去掉 readOnly 字段', () => {
+  const docs = getBasicDocument({
+    '/': {
+      post: {
+        responses: {},
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['id', 'name'],
+                properties: {
+                  id: { type: 'integer', readOnly: true },
+                  name: { type: 'string' },
+                  password: { type: 'string', writeOnly: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const result = parseRequestBody(docs, docs.paths['/']!.post!);
+  expect(result.body.types[0]).toBe('({ "name": (string);"password"?: (string) })');
+});
+
 test('required: true 时 body 必填', () => {
   const docs = getBasicDocument({
     '/': {

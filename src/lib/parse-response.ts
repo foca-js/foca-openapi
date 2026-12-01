@@ -18,7 +18,7 @@ export const parseResponse = (
     .flatMap((item) => Object.values(item.content || {}))
     .map((item) => item.schema && refToObject(docs, item.schema))
     .filter(Boolean)
-    .map((schema) => parseSchema(docs, schema || {}));
+    .map((schema) => parseSchema(docs, schema || {}, 'response'));
 
   return {
     responseTypes: [...new Set(contentTypes)],

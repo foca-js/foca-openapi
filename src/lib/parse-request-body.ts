@@ -15,7 +15,7 @@ export const parseRequestBody = (
   );
   const types = contentTypes.map((contentType) => {
     const { schema } = requestBody.content[contentType]!;
-    return parseSchema(docs, schema!);
+    return parseSchema(docs, schema!, 'request');
   });
   return {
     contentTypes: contentTypes.filter((item) => item !== '*/*'),

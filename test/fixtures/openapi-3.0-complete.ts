@@ -33,7 +33,12 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
         type: 'object',
         required: ['id', 'name', 'role'],
         properties: {
-          id: { type: 'integer', format: 'int64', description: '雪花 ID' },
+          id: {
+            type: 'integer',
+            format: 'int64',
+            description: '雪花 ID',
+            readOnly: true,
+          },
           name: { type: 'string', description: '用户名' },
           email: { type: 'string', format: 'email', nullable: true },
           role: { type: 'string', enum: ['admin', 'member', 'guest'] },
@@ -63,6 +68,7 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
           },
           password: {
             type: 'string',
+            writeOnly: true,
             deprecated: true,
             description: '即将删除，请勿使用',
           },
@@ -847,6 +853,30 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
                 schema: {
                   anyOf: [{ type: 'integer' }, { type: 'integer' }],
                 },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/edge/read-write': {
+      post: {
+        tags: ['edge'],
+        description: '同一 schema：请求去掉 readOnly，响应去掉 writeOnly',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/User' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: '',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/User' },
               },
             },
           },

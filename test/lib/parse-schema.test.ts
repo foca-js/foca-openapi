@@ -426,3 +426,72 @@ test('未知类型', () => {
   const type = parseSchema(docs, {});
   expect(type).toMatchInlineSnapshot(`"unknown"`);
 });
+
+describe('readOnly / writeOnly', () => {
+  const schema = {
+    type: 'object' as const,
+    required: ['id', 'name', 'password'],
+    properties: {
+      id: { type: 'integer' as const, readOnly: true },
+      name: { type: 'string' as const },
+      password: { type: 'string' as const, writeOnly: true },
+      profile: {
+        type: 'object' as const,
+        required: ['createdAt'],
+        properties: {
+          createdAt: { type: 'string' as const, readOnly: true },
+          bio: { type: 'string' as const },
+        },
+      },
+    },
+  };
+
+  test('request 去掉 readOnly，并同步去掉 required', () => {
+    expect(parseSchema(docs, schema, 'request')).toMatchInlineSnapshot(
+      `"({ "name": (string);"password": (string);"profile"?: ({ "bio"?: (string) }) })"`,
+    );
+  });
+
+  test('response 去掉 writeOnly，readOnly 字段仍然必填', () => {
+    expect(parseSchema(docs, schema, 'response')).toMatchInlineSnapshot(
+      `"({ "id": (number);"name": (string);"profile"?: ({ "createdAt": (string);"bio"?: (string) }) })"`,
+    );
+  });
+
+  test('$ref 上的 readOnly 以及与 $ref 同级的 writeOnly', () => {
+    const document = getBasicDocument();
+    document.components = {
+      schemas: {
+        Id: { type: 'integer', readOnly: true },
+      },
+    };
+    expect(
+      parseSchema(
+        document,
+        {
+          type: 'object',
+          required: ['id', 'secret'],
+          properties: {
+            id: { $ref: '#/components/schemas/Id' },
+            secret: { writeOnly: true, allOf: [{ type: 'string' }] },
+          },
+        },
+        'request',
+      ),
+    ).toBe('({ "secret": ((((string)))) })');
+    expect(
+      parseSchema(
+        document,
+        {
+          type: 'object',
+          required: ['id', 'secret'],
+          properties: {
+            id: { $ref: '#/components/schemas/Id' },
+            secret: { $ref: '#/components/schemas/Id', writeOnly: true },
+          },
+        },
+        'response',
+      ),
+    ).toBe('({ "id": (number) })');
+  });
+});

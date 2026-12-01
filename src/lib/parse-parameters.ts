@@ -18,7 +18,7 @@ export const parseParameters = (
   const types = parameters
     .map((parameter) => {
       if (!parameter.schema) return '';
-      return `${generateComments(parameter)}${parameter.name}${parameter.required ? '' : '?'}: ${parseSchema(docs, parameter.schema)}
+      return `${generateComments(parameter)}${parameter.name}${parameter.required ? '' : '?'}: ${parseSchema(docs, parameter.schema, 'request')}
       `;
     })
     .filter(Boolean)

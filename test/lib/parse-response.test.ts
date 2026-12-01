@@ -83,6 +83,36 @@ test('只保留2xx状态', () => {
   `);
 });
 
+test('response 上下文去掉 writeOnly 字段', () => {
+  const docs = getBasicDocument({
+    '/': {
+      get: {
+        responses: {
+          200: {
+            description: '',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['id', 'password'],
+                  properties: {
+                    id: { type: 'integer', readOnly: true },
+                    name: { type: 'string' },
+                    password: { type: 'string', writeOnly: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const result = parseResponse(docs, docs.paths['/']!.get!);
+  expect(result.response.types[0]).toBe('({ "id": (number);"name"?: (string) })');
+});
+
 test('*/* 类型被忽略', () => {
   const docs = getBasicDocument({
     '/': {

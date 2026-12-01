@@ -47,11 +47,6 @@ export namespace OpenapiClientComplete {
     active?: boolean;
     tags?: string[];
     meta?: {} & { [key: string]: string };
-    /**
-     * 即将删除，请勿使用
-     * @deprecated
-     */
-    password?: string;
   };
   export type GetUsersByIdParams = { id: string.BigInt };
   export type GetUsersByIdResponse = {
@@ -85,11 +80,6 @@ export namespace OpenapiClientComplete {
     active?: boolean;
     tags?: string[];
     meta?: {} & { [key: string]: string };
-    /**
-     * 即将删除，请勿使用
-     * @deprecated
-     */
-    password?: string;
   };
   export type GetUsersByUserIdPostsByPostIdQuery = {
     q: string;
@@ -213,16 +203,76 @@ export namespace OpenapiClientComplete {
     active?: boolean;
     tags?: string[];
     meta?: {} & { [key: string]: string };
+  };
+  export type PostEdgeStarContentBody = string | { data?: string };
+  export type PostEdgeStarContentResponse = string | { data?: string };
+  export type PostEdgeDuplicateOneofBody = string;
+  export type PostEdgeDuplicateOneofResponse = number;
+  export type PostEdgeReadWriteBody = {
+    /**
+     * 用户名
+     */
+    name: string;
+    email?: string.Email | null;
+    role: 'admin' | 'member' | 'guest';
+    /**
+     * 0=禁用 1=正常 2=冻结
+     */
+    status?: 0 | 1 | 2;
+    /**
+     * 混合枚举
+     */
+    flags?: 'on' | 'off' | 1 | 0 | true | false;
+    createdAt?: string.DateTime;
+    birthday?: string.Date | null;
+    loginTime?: string.Time;
+    homepage?: string.Uri | null;
+    ipv4?: string.IPv4;
+    ipv6?: string.IPv6 | null;
+    avatar?: Blob | null;
+    score?: number;
+    level?: number;
+    active?: boolean;
+    tags?: string[];
+    meta?: {} & { [key: string]: string };
     /**
      * 即将删除，请勿使用
      * @deprecated
      */
     password?: string;
   };
-  export type PostEdgeStarContentBody = string | { data?: string };
-  export type PostEdgeStarContentResponse = string | { data?: string };
-  export type PostEdgeDuplicateOneofBody = string;
-  export type PostEdgeDuplicateOneofResponse = number;
+  export type PostEdgeReadWriteResponse = {
+    /**
+     * 雪花 ID
+     */
+    id: string.BigInt;
+    /**
+     * 用户名
+     */
+    name: string;
+    email?: string.Email | null;
+    role: 'admin' | 'member' | 'guest';
+    /**
+     * 0=禁用 1=正常 2=冻结
+     */
+    status?: 0 | 1 | 2;
+    /**
+     * 混合枚举
+     */
+    flags?: 'on' | 'off' | 1 | 0 | true | false;
+    createdAt?: string.DateTime;
+    birthday?: string.Date | null;
+    loginTime?: string.Time;
+    homepage?: string.Uri | null;
+    ipv4?: string.IPv4;
+    ipv6?: string.IPv6 | null;
+    avatar?: Blob | null;
+    score?: number;
+    level?: number;
+    active?: boolean;
+    tags?: string[];
+    meta?: {} & { [key: string]: string };
+  };
   export type PutCombinatorsMixedBody = (
     | ({ foo2?: string } | { bar2?: string })
     | ({ foo1?: string } | { bar1?: string })
@@ -267,11 +317,6 @@ export namespace OpenapiClientComplete {
     active?: boolean;
     tags?: string[];
     meta?: {} & { [key: string]: string };
-    /**
-     * 即将删除，请勿使用
-     * @deprecated
-     */
-    password?: string;
   };
   export type DeleteUsersByIdParams = { id: string.BigInt };
 }
@@ -487,6 +532,14 @@ interface OpenapiClientComplete_post_paths {
       body: OpenapiClientComplete.PostEdgeDuplicateOneofBody;
     };
     response: OpenapiClientComplete.PostEdgeDuplicateOneofResponse;
+  }>;
+  '/edge/read-write': BaseOpenapiClient.Prettify<{
+    request: {
+      query?: object;
+
+      body: OpenapiClientComplete.PostEdgeReadWriteBody;
+    };
+    response: OpenapiClientComplete.PostEdgeReadWriteResponse;
   }>;
 }
 interface OpenapiClientComplete_put_paths {
