@@ -14,7 +14,7 @@ const shared = {
   clean: false,
   platform: 'node' as const,
   tsconfig: './tsconfig.json',
-  target: 'node18',
+  target: 'node22',
   deps: {
     neverBundle: true as const,
   },

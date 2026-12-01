@@ -1,6 +1,7 @@
 node_modules/
 .idea/
 TODO
+.tmp-typecheck-*/
 dist/
 .npmrc
 coverage/
