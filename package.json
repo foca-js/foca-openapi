@@ -68,11 +68,14 @@
   "repository": "git@github.com:foca-js/foca-openapi.git",
   "homepage": "https://github.com/foca-js/foca-openapi",
   "license": "MIT",
-  "volta": {
-    "node": "20.13.0",
-    "pnpm": "9.5.0"
+  "packageManager": "pnpm@12.25.1",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^20.13.0",
+      "onFail": "download"
+    }
   },
-  "packageManager": "pnpm@9.5.0",
   "engines": {
     "node": "^18.19 || ^20.6 || >=22"
   },
