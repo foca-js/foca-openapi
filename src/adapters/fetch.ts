@@ -40,7 +40,7 @@ export const fetchAdapter = (opts: {
         ...fetchOptions,
         method: opts.method,
         body:
-          body == null
+          body === undefined
             ? undefined
             : typeof body === 'string' || body instanceof Blob || body instanceof FormData
               ? body

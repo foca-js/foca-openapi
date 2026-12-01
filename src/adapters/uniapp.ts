@@ -65,7 +65,14 @@ export const uniappAdapter = (opts: {
         ...requestOptions,
         url: baseURL + utils.uriConcatQuery(opts.uri, opts.query),
         method: opts.method.toUpperCase() as any,
-        data: body,
+        data:
+          typeof body === 'string'
+            ? body
+            : body !== null && typeof body === 'object'
+              ? (body as UniApp.RequestOptions['data'])
+              : body === undefined
+                ? undefined
+                : JSON.stringify(body),
         header: { ...requestOptions?.header, ...opts.headers },
         timeout: opts.timeout,
         withCredentials: credentials,

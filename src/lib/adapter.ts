@@ -5,9 +5,17 @@ export const methods = <const>['get', 'post', 'put', 'patch', 'delete'];
 export type Methods = (typeof methods)[number];
 
 /**
- * 请求体：JSON 对象、FormData、纯文本、二进制文件
+ * 请求体：JSON 值（对象、数组、字符串、数字、布尔、null）、FormData、二进制文件
  */
-export type RequestBody = Record<string, any> | FormData | string | Blob;
+export type RequestBody =
+  | Record<string, any>
+  | RequestBody[]
+  | FormData
+  | Blob
+  | string
+  | number
+  | boolean
+  | null;
 
 export interface OpenapiClientAdapter<T extends object = object> {
   request(

@@ -125,6 +125,47 @@ test('string body 不进行 JSON.stringify', async () => {
   );
 });
 
+test('布尔值和数组 body 做 JSON 序列化', async () => {
+  const adapter = fetchAdapter({ baseURL: 'http://example.com' });
+  await adapter.request(
+    {
+      uri: '/foo',
+      method: 'post',
+      body: false,
+      requestBodyType: 'application/json',
+      responseType: 'json',
+      headers: {},
+    },
+    utils,
+  );
+  expect(spy).toHaveBeenCalledWith(
+    'http://example.com/foo',
+    expect.objectContaining({ body: 'false' }),
+  );
+
+  spy.mockClear();
+  spy.mockResolvedValueOnce({
+    ok: true,
+    json: () => ({ foo: 'bar' }),
+    text: () => 'foo-bar',
+  });
+  await adapter.request(
+    {
+      uri: '/foo',
+      method: 'post',
+      body: [1, 2],
+      requestBodyType: 'application/json',
+      responseType: 'json',
+      headers: {},
+    },
+    utils,
+  );
+  expect(spy).toHaveBeenCalledWith(
+    'http://example.com/foo',
+    expect.objectContaining({ body: '[1,2]' }),
+  );
+});
+
 test('Blob body 原样传递', async () => {
   const adapter = fetchAdapter({ baseURL: 'http://example.com' });
   const blob = new Blob(['file'], { type: 'application/octet-stream' });

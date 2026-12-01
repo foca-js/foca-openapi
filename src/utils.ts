@@ -27,8 +27,14 @@ export const utils = {
     body: RequestBody | undefined,
     formData?: FormData,
   ): RequestBody | undefined {
-    if (body == null) return;
-    if (typeof body === 'string' || body instanceof Blob || body instanceof FormData) {
+    if (body === undefined) return;
+    if (
+      body === null ||
+      typeof body !== 'object' ||
+      body instanceof Blob ||
+      body instanceof FormData ||
+      Array.isArray(body)
+    ) {
       return body;
     }
     return contentType === 'multipart/form-data'
