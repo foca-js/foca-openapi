@@ -7,6 +7,17 @@ import { generateComments } from './generate-comments';
 import type { OpenapiClientConfig } from '../define-config';
 import { pickContentTypes } from './template';
 
+const inputsOptional = (meta: {
+  query: { optional: boolean };
+  params: { optional: boolean };
+  body: { optional: boolean };
+  header?: { optional: boolean };
+}) =>
+  meta.query.optional &&
+  meta.params.optional &&
+  meta.body.optional &&
+  (meta.header?.optional ?? true);
+
 export const generateTemplate = async (
   docs: OpenAPIV3.Document,
   config: Pick<
@@ -71,9 +82,9 @@ export namespace ${className} {
       let content = metas[method].flatMap((meta) => {
         let opts: string[] = [];
 
-        (<const>['query', 'params', 'body', 'response']).forEach((key) => {
+        (<const>['query', 'params', 'header', 'body', 'response']).forEach((key) => {
           const interfaceName = upperFirst(camelCase(meta.key + '_' + key));
-          if (meta[key].types.length) {
+          if (meta[key]?.types.length) {
             opts.push(`export type ${interfaceName} = ${meta[key].types.join(' | ')}\n`);
           }
         });
@@ -95,9 +106,7 @@ export class ${className}<T extends object = object> extends BaseOpenapiClient<T
 
       const uris = metas[method].map((meta) => meta.uri);
       const optionalUris = metas[method]
-        .filter(
-          (meta) => meta.query.optional && meta.params.optional && meta.body.optional,
-        )
+        .filter((meta) => inputsOptional(meta))
         .map((meta) => meta.uri);
 
       let opts: string;
@@ -129,8 +138,7 @@ export class ${className}<T extends object = object> extends BaseOpenapiClient<T
   ${methods
     .flatMap((method) => {
       return metas[method].map((meta) => {
-        const optional =
-          meta.query.optional && meta.params.optional && meta.body.optional;
+        const optional = inputsOptional(meta);
 
         return `
         ${generateComments(meta)}${camelCase(meta.key)}(opts${optional ? '?' : ''}: ${className}_${method}_paths['${meta.uri}']['request'] & BaseOpenapiClient.UserInputOpts<T>): Promise<${className}_${method}_paths['${meta.uri}']['response']> {
@@ -162,8 +170,7 @@ export class ${className}<T extends object = object> extends BaseOpenapiClient<T
           return metas[method]
             .filter((meta) => meta.tags.includes(ns))
             .map((meta) => {
-              const optional =
-                meta.query.optional && meta.params.optional && meta.body.optional;
+              const optional = inputsOptional(meta);
 
               return `${generateComments(meta)}${camelCase(meta.key)}: (opts${optional ? '?' : ''}: ${className}_${method}_paths['${meta.uri}']['request'] & BaseOpenapiClient.UserInputOpts<T>): Promise<${className}_${method}_paths['${meta.uri}']['response']> => {
                 return this.request('${meta.uri}', '${method}', opts);
@@ -224,6 +231,7 @@ interface ${className}_${method}_paths {
       request: {
         ${meta.query.types.length ? `query${meta.query.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_query'))};` : 'query?: object;'}
         ${meta.params.types.length ? `params${meta.params.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_params'))};` : ''}
+        ${meta.header?.types.length ? `header${meta.header.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_header'))};` : ''}
         ${meta.body.types.length ? `body${meta.body.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_body'))};` : ''}
       };
       response: ${meta.response.types.length ? `${className}.${upperFirst(camelCase(meta.key + '_response'))}` : 'unknown'}

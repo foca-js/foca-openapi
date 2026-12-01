@@ -123,6 +123,13 @@ export namespace OpenapiClientComplete {
   export type GetEdgeRequiredQueryQuery = { q: string };
   export type GetEdgeRequiredQueryResponse = boolean;
   export type GetEdgeTreeResponse = TreeNodeResponse;
+  export type GetEdgeHeaderHeader = {
+    /**
+     * 请求追踪
+     */
+    'X-Request-Id': string;
+    'X-User-Id'?: string.BigInt;
+  };
   export type GetEdgeEmptyPathResponse = { status: 'ok' | 'degraded' };
   export type PostPrimitivesAllBody = {
     bool: boolean;
@@ -488,6 +495,18 @@ export class OpenapiClientComplete<
     },
 
     /**
+     * header 参数
+     * @uri /edge/header
+     * @method GET
+     */
+    getEdgeHeader: (
+      opts: OpenapiClientComplete_get_paths['/edge/header']['request'] &
+        BaseOpenapiClient.UserInputOpts<T>,
+    ): Promise<OpenapiClientComplete_get_paths['/edge/header']['response']> => {
+      return this.request('/edge/header', 'get', opts);
+    },
+
+    /**
      * @uri /edge/empty-path
      * @method GET
      */
@@ -701,6 +720,14 @@ interface OpenapiClientComplete_get_paths {
     };
     response: OpenapiClientComplete.GetEdgeTreeResponse;
   }>;
+  '/edge/header': BaseOpenapiClient.Prettify<{
+    request: {
+      query?: object;
+
+      header: OpenapiClientComplete.GetEdgeHeaderHeader;
+    };
+    response: unknown;
+  }>;
   '/edge/empty-path': BaseOpenapiClient.Prettify<{
     request: {
       query?: object;
@@ -813,6 +840,7 @@ interface OpenapiClientComplete_patch_paths {
     request: {
       query?: OpenapiClientComplete.PatchUsersByIdQuery;
       params: OpenapiClientComplete.PatchUsersByIdParams;
+
       body?: OpenapiClientComplete.PatchUsersByIdBody;
     };
     response: OpenapiClientComplete.PatchUsersByIdResponse;

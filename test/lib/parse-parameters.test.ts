@@ -189,6 +189,55 @@ test('没有 schema 时从 content 取类型', () => {
   `);
 });
 
+test('解析 header，非法标识符会加引号', () => {
+  const docs = getBasicDocument({
+    '/': {
+      parameters: [
+        {
+          name: 'X-Trace',
+          in: 'header',
+          schema: { type: 'string' },
+        },
+      ],
+      get: {
+        parameters: [
+          {
+            name: 'X-Request-Id',
+            in: 'header',
+            required: true,
+            description: '请求追踪',
+            schema: { type: 'string' },
+          },
+          {
+            name: 'X-Count',
+            in: 'header',
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {},
+      },
+    },
+  });
+  expect(parseParameters(docs, docs.paths['/']!, docs.paths['/']!.get!, 'header', true))
+    .toMatchInlineSnapshot(`
+      {
+        "optional": false,
+        "types": [
+          "{ 
+      /**
+      * 请求追踪
+      */
+      "X-Request-Id": (string)
+            ;
+      "X-Count"?: (number | string.Number)
+            ;
+      "X-Trace"?: (string)
+             }",
+        ],
+      }
+    `);
+});
+
 test('允许参数内没有schema结构', () => {
   const docs = getBasicDocument({
     '/': {

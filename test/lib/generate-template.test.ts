@@ -99,6 +99,7 @@ test('完整的文件内容', async () => {
         request: {
           query?: OpenapiClient.GetUsersQuery;
           params: OpenapiClient.GetUsersParams;
+
           body: OpenapiClient.GetUsersBody;
         };
         response: OpenapiClient.GetUsersResponse;
@@ -173,6 +174,7 @@ test('完整的文件内容', async () => {
         request: {
           query?: OpenapiClient.GetUsersQuery;
           params: OpenapiClient.GetUsersParams;
+
           body: OpenapiClient.GetUsersBody;
         };
         response: OpenapiClient.GetUsersResponse;
@@ -245,6 +247,7 @@ test('完整的文件内容', async () => {
         request: {
           query?: OpenapiClient.GetUsersQuery;
           params: OpenapiClient.GetUsersParams;
+
           body: OpenapiClient.GetUsersBody;
         };
         response: OpenapiClient.GetUsersResponse;
@@ -629,6 +632,7 @@ describe('接口映射', () => {
           request: {
             query?: Client.AaQuery;
             params?: Client.AaParams;
+
             body?: Client.AaBody;
           };
           response: Client.AaResponse;
@@ -662,6 +666,7 @@ describe('接口映射', () => {
           request: {
             query: Client.AaQuery;
             params: Client.AaParams;
+
             body: Client.AaBody;
           };
           response: Client.AaResponse;

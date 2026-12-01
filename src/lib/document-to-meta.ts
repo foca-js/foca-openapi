@@ -17,6 +17,7 @@ export type Metas = Record<
     contentTypes: string[];
     query: { optional: boolean; types: [string] | [] };
     params: { optional: boolean; types: [string] | [] };
+    header?: { optional: boolean; types: [string] | [] };
     body: { optional: boolean; types: string[] };
     response: { types: string[] };
     responseTypes: string[];
@@ -68,6 +69,14 @@ export const documentToMeta = (
           pathItem,
           methodItem,
           'path',
+          looseInputNumber,
+          ctx,
+        ),
+        header: parseParameters(
+          docs,
+          pathItem,
+          methodItem,
+          'header',
           looseInputNumber,
           ctx,
         ),

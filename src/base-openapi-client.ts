@@ -65,6 +65,8 @@ export namespace BaseOpenapiClient {
   export interface FullOpts<T extends object = object> extends UserInputOpts<T> {
     params?: Record<string, any>;
     query?: Record<string, any>;
+    /** OpenAPI `in: header` 参数，会合并进实际请求头 */
+    header?: Record<string, any>;
     body?: RequestBody;
   }
 
@@ -72,6 +74,22 @@ export namespace BaseOpenapiClient {
     [K in keyof T]: T[K] extends object ? Prettify<T[K]> : T[K];
   } & {};
 }
+
+const normalizeHeader = (header?: Record<string, any>) => {
+  if (!header) return;
+  return Object.fromEntries(
+    Object.entries(header)
+      .filter(([, value]) => value != null)
+      .map(([key, value]) => [
+        key,
+        typeof value === 'string'
+          ? value
+          : typeof value === 'object'
+            ? JSON.stringify(value)
+            : String(value),
+      ]),
+  );
+};
 
 export abstract class BaseOpenapiClient<T extends object = object> {
   constructor(private readonly adapter: OpenapiClientAdapter<T>) {}
@@ -92,7 +110,11 @@ export abstract class BaseOpenapiClient<T extends object = object> {
     const contentTypes = this.pickContentTypes(uri, method);
     const requestBodyType = opts.requestBodyType || contentTypes[0] || 'application/json';
     const responseType = opts.responseType || contentTypes[1] || 'json';
-    const headers = opts.headers || {};
+    const { header, headers: userHeaders, ...rest } = opts;
+    const headers: Record<string, any> = {
+      ...normalizeHeader(header),
+      ...userHeaders,
+    };
     if (
       !Object.hasOwn(headers, 'Content-Type') &&
       !Object.hasOwn(headers, 'content-type')
@@ -106,7 +128,7 @@ export abstract class BaseOpenapiClient<T extends object = object> {
       {
         uri: formattedUri,
         method,
-        ...opts,
+        ...rest,
         requestBodyType,
         responseType,
         headers,

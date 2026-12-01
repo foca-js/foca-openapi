@@ -20,7 +20,10 @@ export const parseParameters = (
     .map((parameter) => {
       const schema = parameterSchema(parameter);
       if (!schema) return '';
-      return `${generateComments(parameter)}${parameter.name}${parameter.required ? '' : '?'}: ${parseSchema(docs, schema, 'request', ctx)}
+      const name = /^[A-Za-z_$][\w$]*$/.test(parameter.name)
+        ? parameter.name
+        : JSON.stringify(parameter.name);
+      return `${generateComments(parameter)}${name}${parameter.required ? '' : '?'}: ${parseSchema(docs, schema, 'request', ctx)}
       `;
     })
     .filter(Boolean)

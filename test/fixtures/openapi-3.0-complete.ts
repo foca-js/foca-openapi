@@ -930,6 +930,29 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
         },
       },
     },
+    '/edge/header': {
+      get: {
+        tags: ['edge'],
+        description: 'header 参数',
+        parameters: [
+          {
+            name: 'X-Request-Id',
+            in: 'header',
+            required: true,
+            description: '请求追踪',
+            schema: { type: 'string' },
+          },
+          {
+            name: 'X-User-Id',
+            in: 'header',
+            schema: { type: 'integer', format: 'int64' },
+          },
+        ],
+        responses: {
+          '204': { description: 'ok' },
+        },
+      },
+    },
     '/edge/empty-path': {
       get: {
         tags: ['edge'],
