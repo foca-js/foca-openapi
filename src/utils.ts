@@ -1,5 +1,5 @@
 import qs from 'query-string';
-import objectToFormData from 'object-to-formdata';
+import { serialize } from 'object-to-formdata';
 import type { RequestBody } from './lib/adapter';
 
 export const utils = {
@@ -37,8 +37,6 @@ export const utils = {
     ) {
       return body;
     }
-    return contentType === 'multipart/form-data'
-      ? objectToFormData.serialize(body, {}, formData)
-      : body;
+    return contentType === 'multipart/form-data' ? serialize(body, {}, formData) : body;
   },
 };

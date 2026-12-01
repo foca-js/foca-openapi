@@ -1,32 +1,110 @@
 name: Release
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [Lint, Test]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: release-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
 
 env:
   CI: true
 
 jobs:
   publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - name: Ensure Lint and Test both succeeded
+        id: gate
+        uses: actions/github-script@v9
         with:
-          # This makes Actions fetch all Git history so that Changesets can generate changelogs with the correct commits
+          script: |
+            const sha = context.payload.workflow_run.head_sha;
+            const required = ['Lint', 'Test'];
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRunsForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head_sha: sha,
+                event: 'push',
+                per_page: 100,
+              },
+            );
+
+            const latestByName = Object.fromEntries(
+              required.map((name) => {
+                const latest = runs
+                  .filter((run) => run.name === name)
+                  .sort(
+                    (a, b) =>
+                      +new Date(b.updated_at) - +new Date(a.updated_at),
+                  )[0];
+                return [name, latest];
+              }),
+            );
+
+            for (const name of required) {
+              const run = latestByName[name];
+              if (!run || run.conclusion !== 'success') {
+                core.info(
+                  `${name} not ready for ${sha}: ${run?.conclusion ?? 'missing'}`,
+                );
+                core.setOutput('ready', 'false');
+                return;
+              }
+            }
+
+            const triggerName = context.payload.workflow_run.name;
+            const lastName = required
+              .map((name) => ({
+                name,
+                at: +new Date(latestByName[name].updated_at),
+              }))
+              .sort((a, b) => b.at - a.at)[0].name;
+
+            if (triggerName !== lastName) {
+              core.info(
+                `Skipping publish; waiting for final workflow (${lastName})`,
+              );
+              core.setOutput('ready', 'false');
+              return;
+            }
+
+            core.setOutput('ready', 'true');
+            core.setOutput('sha', sha);
+
+      - if: steps.gate.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.gate.outputs.sha }}
           fetch-depth: 0
-      - name: git config
+
+      - if: steps.gate.outputs.ready == 'true'
+        name: git config
         run: |
           git config user.name "${GITHUB_ACTOR}"
           git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
-      - uses: pnpm/setup@v3
+
+      - if: steps.gate.outputs.ready == 'true'
+        uses: pnpm/setup@v3
         with:
           cache: true
-      - run: pnpm release-it --ci
+
+      - if: steps.gate.outputs.ready == 'true'
+        run: pnpm release-it --ci
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
-      - run: |
+
+      - if: steps.gate.outputs.ready == 'true'
+        run: |
           npm config set //registry.npmjs.org/:_authToken ${{ secrets.NPM_TOKEN }}
           pnpm publish

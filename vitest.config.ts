@@ -7,7 +7,6 @@ export default defineConfig({
       enabled: true,
       include: ['src/**'],
       exclude: ['src/bin.ts'],
-      all: true,
       // lines: 99,
       // functions: 99,
       // branches: 99,

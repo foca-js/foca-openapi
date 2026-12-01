@@ -168,8 +168,7 @@ export namespace OpenapiClientComplete {
   };
   export type PostPrimitivesAllResponse = { ok?: boolean };
   export type PostCombinatorsOneOfBody =
-    | { kind: 'dog'; barkVolume: number }
-    | { kind: 'cat'; lives: number };
+    { kind: 'dog'; barkVolume: number } | { kind: 'cat'; lives: number };
   export type PostCombinatorsOneOfResponse = string | boolean | number;
   export type PostCombinatorsAnyOfBody = { foo?: string } | { bar: string };
   export type PostCombinatorsAnyOfResponse = (string | number) | null;
@@ -292,8 +291,7 @@ export namespace OpenapiClientComplete {
     meta?: {} & { [key: string]: string };
   };
   export type PutCombinatorsMixedBody = (
-    | ({ foo2?: string } | { bar2?: string })
-    | ({ foo1?: string } | { bar1?: string })
+    ({ foo2?: string } | { bar2?: string }) | ({ foo1?: string } | { bar1?: string })
   ) &
     ({ foo: string } & { bar?: string });
   export type PutCombinatorsMixedResponse = {};

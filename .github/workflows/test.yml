@@ -11,14 +11,14 @@ jobs:
         node: [22, 24, 26]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/setup@v3
         with:
           runtime: node@${{ matrix.node }}
           cache: true
       - run: pnpm test
       - if: github.ref == 'refs/heads/main' && strategy.job-index == 0
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           verbose: true
           fail_ci_if_error: true
