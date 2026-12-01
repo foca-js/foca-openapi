@@ -4,6 +4,7 @@ import { snakeCase } from 'lodash-es';
 import { parseParameters } from './parse-parameters';
 import { parseRequestBody } from './parse-request-body';
 import { parseResponse } from './parse-response';
+import { createSchemaContext, type SchemaAlias } from './parse-schema';
 import type { OpenapiClientConfig } from '../define-config';
 
 export type Metas = Record<
@@ -23,7 +24,10 @@ export type Metas = Record<
     deprecated?: boolean;
     tags: string[];
   }[]
->;
+> & {
+  /** 循环 $ref 收成的具名类型 */
+  schemas?: SchemaAlias[];
+};
 
 export const documentToMeta = (
   docs: OpenAPIV3.Document,
@@ -37,6 +41,7 @@ export const documentToMeta = (
     patch: [],
     delete: [],
   };
+  const ctx = createSchemaContext();
 
   Object.entries(docs.paths).forEach(([uri, pathItem]) => {
     methods.forEach((method) => {
@@ -50,10 +55,24 @@ export const documentToMeta = (
             ? methodItem.operationId
             : `${method}_${uri.replaceAll(/{(.+?)}/g, '_by_$1')}`,
         ),
-        query: parseParameters(docs, pathItem, methodItem, 'query', looseInputNumber),
-        params: parseParameters(docs, pathItem, methodItem, 'path', looseInputNumber),
-        ...parseRequestBody(docs, methodItem),
-        ...parseResponse(docs, methodItem),
+        query: parseParameters(
+          docs,
+          pathItem,
+          methodItem,
+          'query',
+          looseInputNumber,
+          ctx,
+        ),
+        params: parseParameters(
+          docs,
+          pathItem,
+          methodItem,
+          'path',
+          looseInputNumber,
+          ctx,
+        ),
+        ...parseRequestBody(docs, methodItem, ctx),
+        ...parseResponse(docs, methodItem, ctx),
         deprecated: methodItem.deprecated,
         description: methodItem.description,
         tags: methodItem.tags && methodItem.tags.length ? methodItem.tags : ['default'],
@@ -61,5 +80,6 @@ export const documentToMeta = (
     });
   });
 
+  metas.schemas = [...ctx.defs.values()];
   return metas;
 };

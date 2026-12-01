@@ -63,6 +63,9 @@ export const generateTemplate = async (
 export const generateNamespaceTpl = (className: string, metas: Metas) => {
   return `
 export namespace ${className} {
+  ${(metas.schemas ?? [])
+    .map((schema) => `export type ${schema.name} = ${schema.type}\n`)
+    .join('')}
   ${methods
     .flatMap((method) => {
       let content = metas[method].flatMap((meta) => {

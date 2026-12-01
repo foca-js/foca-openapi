@@ -1,7 +1,7 @@
 import type { OpenAPIV3 } from 'openapi-types';
 import { refToObject } from './ref-to-object';
 import { generateComments } from './generate-comments';
-import { parseSchema } from './parse-schema';
+import { parseSchema, type SchemaContext } from './parse-schema';
 
 export const parseParameters = (
   docs: OpenAPIV3.Document,
@@ -9,6 +9,7 @@ export const parseParameters = (
   methodItem: OpenAPIV3.OperationObject,
   key: string,
   looseInputNumber?: boolean,
+  ctx?: SchemaContext,
 ): { optional: boolean; types: [string] | [] } => {
   const parameters = (methodItem.parameters || [])
     .concat(pathItem.parameters || [])
@@ -19,7 +20,7 @@ export const parseParameters = (
     .map((parameter) => {
       const schema = parameterSchema(parameter);
       if (!schema) return '';
-      return `${generateComments(parameter)}${parameter.name}${parameter.required ? '' : '?'}: ${parseSchema(docs, schema, 'request')}
+      return `${generateComments(parameter)}${parameter.name}${parameter.required ? '' : '?'}: ${parseSchema(docs, schema, 'request', ctx)}
       `;
     })
     .filter(Boolean)

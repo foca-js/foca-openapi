@@ -1,10 +1,11 @@
 import type { OpenAPIV3 } from 'openapi-types';
-import { parseSchema } from './parse-schema';
+import { parseSchema, type SchemaContext } from './parse-schema';
 import { refToObject } from './ref-to-object';
 
 export const parseRequestBody = (
   docs: OpenAPIV3.Document,
   methodItem: OpenAPIV3.OperationObject,
+  ctx?: SchemaContext,
 ) => {
   const requestBody = refToObject(
     docs,
@@ -15,7 +16,7 @@ export const parseRequestBody = (
   );
   const types = contentTypes.map((contentType) => {
     const { schema } = requestBody.content[contentType]!;
-    return parseSchema(docs, schema!, 'request');
+    return parseSchema(docs, schema!, 'request', ctx);
   });
   return {
     contentTypes: contentTypes.filter((item) => item !== '*/*'),

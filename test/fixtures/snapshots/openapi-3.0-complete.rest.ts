@@ -5,6 +5,8 @@
 import { BaseOpenapiClient, type string } from 'foca-openapi';
 
 export namespace OpenapiClientComplete {
+  export type TreeNodeResponse = { id: number; children?: TreeNodeResponse[] | null };
+
   export type GetPrimitivesAllQuery = {
     page?: number;
 
@@ -120,6 +122,7 @@ export namespace OpenapiClientComplete {
   export type GetEdgeOptionalAllResponse = string[];
   export type GetEdgeRequiredQueryQuery = { q: string };
   export type GetEdgeRequiredQueryResponse = boolean;
+  export type GetEdgeTreeResponse = TreeNodeResponse;
   export type GetEdgeEmptyPathResponse = { status: 'ok' | 'degraded' };
   export type PostPrimitivesAllBody = {
     bool: boolean;
@@ -336,6 +339,7 @@ export class OpenapiClientComplete<
       | '/edge/comments'
       | '/edge/no-content'
       | '/edge/optional-all'
+      | '/edge/tree'
       | '/edge/empty-path'
       ? [
           opts?: OpenapiClientComplete_get_paths[K]['request'] &
@@ -449,6 +453,12 @@ interface OpenapiClientComplete_get_paths {
       query: OpenapiClientComplete.GetEdgeRequiredQueryQuery;
     };
     response: OpenapiClientComplete.GetEdgeRequiredQueryResponse;
+  }>;
+  '/edge/tree': BaseOpenapiClient.Prettify<{
+    request: {
+      query?: object;
+    };
+    response: OpenapiClientComplete.GetEdgeTreeResponse;
   }>;
   '/edge/empty-path': BaseOpenapiClient.Prettify<{
     request: {

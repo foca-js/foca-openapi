@@ -5,6 +5,8 @@
 import { BaseOpenapiClient, type string } from 'foca-openapi';
 
 export namespace OpenapiClientComplete {
+  export type TreeNodeResponse = { id: number; children?: TreeNodeResponse[] | null };
+
   export type GetAllPrimitivesQuery = {
     page?: number;
 
@@ -120,6 +122,7 @@ export namespace OpenapiClientComplete {
   export type GetEdgeOptionalAllResponse = string[];
   export type GetEdgeRequiredQueryQuery = { q: string };
   export type GetEdgeRequiredQueryResponse = boolean;
+  export type GetEdgeTreeResponse = TreeNodeResponse;
   export type RootHealthResponse = { status: 'ok' | 'degraded' };
   export type CreatePrimitivePayloadBody = {
     bool: boolean;
@@ -425,6 +428,18 @@ export class OpenapiClientComplete<
   }
 
   /**
+   * 循环 $ref，生成具名类型
+   * @uri /edge/tree
+   * @method GET
+   */
+  getEdgeTree(
+    opts?: OpenapiClientComplete_get_paths['/edge/tree']['request'] &
+      BaseOpenapiClient.UserInputOpts<T>,
+  ): Promise<OpenapiClientComplete_get_paths['/edge/tree']['response']> {
+    return this.request('/edge/tree', 'get', opts);
+  }
+
+  /**
    * @uri /edge/empty-path
    * @method GET
    */
@@ -650,6 +665,12 @@ interface OpenapiClientComplete_get_paths {
       query: OpenapiClientComplete.GetEdgeRequiredQueryQuery;
     };
     response: OpenapiClientComplete.GetEdgeRequiredQueryResponse;
+  }>;
+  '/edge/tree': BaseOpenapiClient.Prettify<{
+    request: {
+      query?: object;
+    };
+    response: OpenapiClientComplete.GetEdgeTreeResponse;
   }>;
   '/edge/empty-path': BaseOpenapiClient.Prettify<{
     request: {

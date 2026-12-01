@@ -198,6 +198,18 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
           },
         },
       },
+      TreeNode: {
+        type: 'object',
+        required: ['id'],
+        properties: {
+          id: { type: 'integer' },
+          children: {
+            type: 'array',
+            nullable: true,
+            items: { $ref: '#/components/schemas/TreeNode' },
+          },
+        },
+      },
     },
     parameters: {
       PageQuery: {
@@ -896,6 +908,22 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/User' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/edge/tree': {
+      get: {
+        tags: ['edge'],
+        description: '循环 $ref，生成具名类型',
+        responses: {
+          '200': {
+            description: '',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/TreeNode' },
               },
             },
           },

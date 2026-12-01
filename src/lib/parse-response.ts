@@ -1,10 +1,11 @@
 import type { OpenAPIV3 } from 'openapi-types';
-import { parseSchema } from './parse-schema';
+import { parseSchema, type SchemaContext } from './parse-schema';
 import { refToObject } from './ref-to-object';
 
 export const parseResponse = (
   docs: OpenAPIV3.Document,
   methodItem: OpenAPIV3.OperationObject,
+  ctx?: SchemaContext,
 ) => {
   const response = refToObject(docs, methodItem.responses || {});
   const filteredResponse = Object.entries(response)
@@ -16,9 +17,9 @@ export const parseResponse = (
     .filter((item) => item !== '*/*');
   const types = filteredResponse
     .flatMap((item) => Object.values(item.content || {}))
-    .map((item) => item.schema && refToObject(docs, item.schema))
-    .filter(Boolean)
-    .map((schema) => parseSchema(docs, schema || {}, 'response'));
+    .map((item) => item.schema)
+    .filter((schema) => !!schema)
+    .map((schema) => parseSchema(docs, schema, 'response', ctx));
 
   return {
     responseTypes: [...new Set(contentTypes)],

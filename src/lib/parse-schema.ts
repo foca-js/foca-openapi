@@ -1,9 +1,50 @@
 import type { OpenAPIV3 } from 'openapi-types';
+import { camelCase, upperFirst } from 'lodash-es';
 import { refToObject } from './ref-to-object';
 import { generateComments } from './generate-comments';
 
 /** request：去掉 readOnly；response：去掉 writeOnly */
 export type SchemaUsage = 'request' | 'response';
+
+export type SchemaAlias = { name: string; type: string };
+
+/** 一次文档解析内共享，用来把循环 $ref 收成具名类型 */
+export type SchemaContext = {
+  stack: string[];
+  cyclic: Set<string>;
+  names: Map<string, string>;
+  defs: Map<string, SchemaAlias>;
+};
+
+export const createSchemaContext = (): SchemaContext => ({
+  stack: [],
+  cyclic: new Set(),
+  names: new Map(),
+  defs: new Map(),
+});
+
+const refKey = (ref: string, usage?: SchemaUsage) => `${usage ?? ''}\0${ref}`;
+
+const refTypeName = (ref: string, usage: SchemaUsage | undefined, ctx: SchemaContext) => {
+  const key = refKey(ref, usage);
+  const existing = ctx.names.get(key);
+  if (existing) return existing;
+
+  const segment = decodeURIComponent(ref.split('/').filter(Boolean).pop() || 'Schema');
+  const base = upperFirst(camelCase(segment)) || 'Schema';
+  const preferred =
+    usage === 'request'
+      ? `${base}Request`
+      : usage === 'response'
+        ? `${base}Response`
+        : base;
+  const used = new Set(ctx.names.values());
+  let name = preferred;
+  let index = 2;
+  while (used.has(name)) name = `${preferred}${index++}`;
+  ctx.names.set(key, name);
+  return name;
+};
 
 const schemaFlag = (
   raw: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
@@ -30,9 +71,46 @@ export const parseSchema = (
   docs: OpenAPIV3.Document,
   schema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
   usage?: SchemaUsage,
+  ctx: SchemaContext = createSchemaContext(),
 ): string => {
-  const parsed = refToObject(docs, schema);
-  const { ofType, nullable } = parseOf(docs, parsed, usage);
+  if ('$ref' in schema && schema.$ref) {
+    return parseRef(docs, schema.$ref, usage, ctx);
+  }
+  return parseSchemaValue(docs, schema as OpenAPIV3.SchemaObject, usage, ctx);
+};
+
+const parseRef = (
+  docs: OpenAPIV3.Document,
+  ref: string,
+  usage: SchemaUsage | undefined,
+  ctx: SchemaContext,
+) => {
+  const key = refKey(ref, usage);
+  const name = refTypeName(ref, usage, ctx);
+  if (ctx.stack.includes(key)) {
+    ctx.cyclic.add(key);
+    return name;
+  }
+  if (ctx.defs.has(key)) return name;
+
+  ctx.stack.push(key);
+  const rendered = parseSchema(docs, refToObject(docs, { $ref: ref }), usage, ctx);
+  ctx.stack.pop();
+  if (ctx.cyclic.has(key)) {
+    ctx.defs.set(key, { name, type: rendered });
+    return name;
+  }
+  return rendered;
+};
+
+const parseSchemaValue = (
+  docs: OpenAPIV3.Document,
+  schema: OpenAPIV3.SchemaObject,
+  usage: SchemaUsage | undefined,
+  ctx: SchemaContext,
+): string => {
+  const parsed = schema;
+  const { ofType, nullable } = parseOf(docs, parsed, usage, ctx);
 
   if (ofType) return `(${ofType}${nullable})`;
 
@@ -73,7 +151,7 @@ export const parseSchema = (
       }
 
     case 'array':
-      return `((${parseSchema(docs, parsed.items, usage)})[]${nullable})`;
+      return `((${parseSchema(docs, parsed.items, usage, ctx)})[]${nullable})`;
     case 'object': {
       const visibleProperties = Object.entries(parsed.properties || {}).filter(
         ([, propSchema]) => {
@@ -85,14 +163,14 @@ export const parseSchema = (
       );
       const properties = visibleProperties.map(([key, propSchema]) => {
         const schemaObj = refToObject(docs, propSchema);
-        return `${generateComments(schemaObj)}"${key}"${requiredProperties.includes(key) ? '' : '?'}: ${parseSchema(docs, schemaObj, usage)}`;
+        return `${generateComments(schemaObj)}"${key}"${requiredProperties.includes(key) ? '' : '?'}: ${parseSchema(docs, propSchema, usage, ctx)}`;
       });
 
       let additionalType: string = '';
       if (parsed.additionalProperties === true) {
         additionalType = `{ [key: string]: unknown; }`;
       } else if (typeof parsed.additionalProperties === 'object') {
-        additionalType = `{ [key: string]: ${parseSchema(docs, refToObject(docs, parsed.additionalProperties), usage)} }`;
+        additionalType = `{ [key: string]: ${parseSchema(docs, parsed.additionalProperties, usage, ctx)} }`;
       }
       if (additionalType) {
         additionalType = ' & ' + additionalType;
@@ -108,7 +186,8 @@ export const parseSchema = (
 const parseOf = (
   docs: OpenAPIV3.Document,
   schema: OpenAPIV3.SchemaObject,
-  usage?: SchemaUsage,
+  usage: SchemaUsage | undefined,
+  ctx: SchemaContext,
 ): { nullable: string; ofType: string } => {
   if (!schema.oneOf?.length && !schema.anyOf?.length && !schema.allOf?.length) {
     return {
@@ -134,35 +213,19 @@ const parseOf = (
   );
   const additionalMergeOpts = nullableSet.size > 1 ? { nullable } : {};
 
-  for (const one of oneOf) {
-    oneTypes.add(
-      parseSchema(
-        docs,
-        { ...rest, ...additionalMergeOpts, ...refToObject(docs, one) },
-        usage,
-      ),
+  const parseBranch = (item: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject) => {
+    if ('$ref' in item && item.$ref) return parseSchema(docs, item, usage, ctx);
+    return parseSchema(
+      docs,
+      { ...rest, ...additionalMergeOpts, ...refToObject(docs, item) },
+      usage,
+      ctx,
     );
-  }
+  };
 
-  for (const any of anyOf) {
-    anyTypes.add(
-      parseSchema(
-        docs,
-        { ...rest, ...additionalMergeOpts, ...refToObject(docs, any) },
-        usage,
-      ),
-    );
-  }
-
-  for (const all of allOf) {
-    allTypes.add(
-      parseSchema(
-        docs,
-        { ...rest, ...additionalMergeOpts, ...refToObject(docs, all) },
-        usage,
-      ),
-    );
-  }
+  for (const one of oneOf) oneTypes.add(parseBranch(one));
+  for (const any of anyOf) anyTypes.add(parseBranch(any));
+  for (const all of allOf) allTypes.add(parseBranch(all));
 
   let oneType = oneTypes.size ? `(${[...oneTypes].join(' | ')})` : '';
   let anyType = anyTypes.size ? `(${[...anyTypes].join(' | ')})` : '';

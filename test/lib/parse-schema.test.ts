@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parseSchema } from '../../src/lib/parse-schema';
+import { createSchemaContext, parseSchema } from '../../src/lib/parse-schema';
 import { getBasicDocument } from '../mocks/get-basic-document';
 
 const docs = getBasicDocument();
@@ -419,6 +419,60 @@ describe('nullable', () => {
         allOf: [{ type: 'number' }, { type: 'string', nullable: true }],
       }),
     ).toMatchInlineSnapshot(`"((((number) & (string | null))))"`);
+  });
+});
+
+describe('循环 $ref', () => {
+  test('自引用收成具名类型，不再展开', () => {
+    const document = getBasicDocument();
+    document.components = {
+      schemas: {
+        Node: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'integer' },
+            child: { $ref: '#/components/schemas/Node' },
+          },
+        },
+      },
+    };
+    const ctx = createSchemaContext();
+    expect(
+      parseSchema(document, { $ref: '#/components/schemas/Node' }, 'response', ctx),
+    ).toBe('NodeResponse');
+    expect([...ctx.defs.values()]).toEqual([
+      {
+        name: 'NodeResponse',
+        type: '({ "id": (number);"child"?: NodeResponse })',
+      },
+    ]);
+  });
+
+  test('互相引用只给成环的 schema 起名', () => {
+    const document = getBasicDocument();
+    document.components = {
+      schemas: {
+        A: {
+          type: 'object',
+          properties: { b: { $ref: '#/components/schemas/B' } },
+        },
+        B: {
+          type: 'object',
+          properties: { a: { $ref: '#/components/schemas/A' } },
+        },
+      },
+    };
+    const ctx = createSchemaContext();
+    expect(
+      parseSchema(document, { $ref: '#/components/schemas/A' }, 'request', ctx),
+    ).toBe('ARequest');
+    expect([...ctx.defs.values()]).toEqual([
+      {
+        name: 'ARequest',
+        type: '({ "b"?: ({ "a"?: ARequest }) })',
+      },
+    ]);
   });
 });
 
