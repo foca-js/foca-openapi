@@ -303,6 +303,25 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
             required: true,
             schema: { type: 'string', enum: ['a', 'b', 'c'] },
           },
+          {
+            name: 'filter',
+            in: 'query',
+            required: true,
+            description: '仅 content、无 schema',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['type'],
+                  properties: {
+                    type: { type: 'string' },
+                    color: { type: 'string' },
+                    id: { type: 'integer', readOnly: true },
+                  },
+                },
+              },
+            },
+          },
         ],
         responses: {
           '200': {

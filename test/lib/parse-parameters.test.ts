@@ -142,6 +142,53 @@ test('未找到参数则变成可选', () => {
   `);
 });
 
+test('没有 schema 时从 content 取类型', () => {
+  const docs = getBasicDocument({
+    '/': {
+      get: {
+        parameters: [
+          {
+            name: 'filter',
+            in: 'query',
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['type'],
+                  properties: {
+                    type: { type: 'string' },
+                    color: { type: 'string' },
+                    id: { type: 'integer', readOnly: true },
+                  },
+                },
+              },
+            },
+          },
+          {
+            name: 'empty',
+            in: 'query',
+            content: {
+              'application/json': {},
+            },
+          },
+        ],
+        responses: {},
+      },
+    },
+  });
+  const result = parseParameters(docs, docs.paths['/']!, docs.paths['/']!.get!, 'query');
+  expect(result).toMatchInlineSnapshot(`
+    {
+      "optional": false,
+      "types": [
+        "{ filter: ({ "type": (string);"color"?: (string) })
+           }",
+      ],
+    }
+  `);
+});
+
 test('允许参数内没有schema结构', () => {
   const docs = getBasicDocument({
     '/': {

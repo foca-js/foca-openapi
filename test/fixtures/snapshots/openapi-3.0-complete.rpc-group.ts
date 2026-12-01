@@ -15,6 +15,11 @@ export namespace OpenapiClientComplete {
     active?: boolean;
     score?: number | null;
     kind: 'a' | 'b' | 'c';
+
+    /**
+     * 仅 content、无 schema
+     */
+    filter: { type: string; color?: string };
   };
   export type GetPrimitivesAllResponse = {
     /**

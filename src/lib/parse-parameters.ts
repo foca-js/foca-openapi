@@ -17,8 +17,9 @@ export const parseParameters = (
 
   const types = parameters
     .map((parameter) => {
-      if (!parameter.schema) return '';
-      return `${generateComments(parameter)}${parameter.name}${parameter.required ? '' : '?'}: ${parseSchema(docs, parameter.schema, 'request')}
+      const schema = parameterSchema(parameter);
+      if (!schema) return '';
+      return `${generateComments(parameter)}${parameter.name}${parameter.required ? '' : '?'}: ${parseSchema(docs, schema, 'request')}
       `;
     })
     .filter(Boolean)
@@ -33,4 +34,10 @@ export const parseParameters = (
     optional: parameters.every((parameter) => !parameter.required),
     types: types.length ? [`{ ${types.join(';\n')} }`] : [],
   };
+};
+
+/** schema 与 content 互斥；只有 content 时取其中的 schema（规范要求仅一个 media type） */
+const parameterSchema = (parameter: OpenAPIV3.ParameterObject) => {
+  if (parameter.schema) return parameter.schema;
+  return Object.values(parameter.content || {}).find((item) => item.schema)?.schema;
 };
