@@ -1,5 +1,6 @@
 import qs from 'query-string';
 import objectToFormData from 'object-to-formdata';
+import type { RequestBody } from './lib/adapter';
 
 export const utils = {
   /**
@@ -23,10 +24,13 @@ export const utils = {
   },
   formatBody(
     contentType: string,
-    body: object | undefined,
+    body: RequestBody | undefined,
     formData?: FormData,
-  ): object | FormData | undefined {
-    if (!body) return;
+  ): RequestBody | undefined {
+    if (body == null) return;
+    if (typeof body === 'string' || body instanceof Blob || body instanceof FormData) {
+      return body;
+    }
     return contentType === 'multipart/form-data'
       ? objectToFormData.serialize(body, {}, formData)
       : body;

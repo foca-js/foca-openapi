@@ -102,3 +102,48 @@ test('字符串类型的响应', async () => {
   );
   expect(response).toBe('foo-bar');
 });
+
+test('string body 不进行 JSON.stringify', async () => {
+  const adapter = fetchAdapter({ baseURL: 'http://example.com' });
+  await adapter.request(
+    {
+      uri: '/foo',
+      method: 'post',
+      body: 'plain-text',
+      requestBodyType: 'text/plain',
+      responseType: 'json',
+      headers: { 'Content-Type': 'text/plain' },
+    },
+    utils,
+  );
+  expect(spy).toHaveBeenCalledWith(
+    'http://example.com/foo',
+    expect.objectContaining({
+      body: 'plain-text',
+      method: 'post',
+    }),
+  );
+});
+
+test('Blob body 原样传递', async () => {
+  const adapter = fetchAdapter({ baseURL: 'http://example.com' });
+  const blob = new Blob(['file'], { type: 'application/octet-stream' });
+  await adapter.request(
+    {
+      uri: '/foo',
+      method: 'post',
+      body: blob,
+      requestBodyType: 'application/octet-stream',
+      responseType: 'json',
+      headers: {},
+    },
+    utils,
+  );
+  expect(spy).toHaveBeenCalledWith(
+    'http://example.com/foo',
+    expect.objectContaining({
+      body: blob,
+      method: 'post',
+    }),
+  );
+});

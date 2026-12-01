@@ -39,7 +39,12 @@ export const fetchAdapter = (opts: {
       const config: RequestInit = {
         ...fetchOptions,
         method: opts.method,
-        body: body instanceof FormData ? body : JSON.stringify(body),
+        body:
+          body == null
+            ? undefined
+            : typeof body === 'string' || body instanceof Blob || body instanceof FormData
+              ? body
+              : JSON.stringify(body),
         headers: {
           ...((fetchOptions.headers as Record<string, any>) || {}),
           ...opts.headers,

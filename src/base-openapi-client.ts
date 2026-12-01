@@ -1,4 +1,4 @@
-import type { OpenapiClientAdapter, Methods } from './lib/adapter';
+import type { OpenapiClientAdapter, Methods, RequestBody } from './lib/adapter';
 import { utils } from './utils';
 
 export namespace string {
@@ -65,7 +65,7 @@ export namespace BaseOpenapiClient {
   export interface FullOpts<T extends object = object> extends UserInputOpts<T> {
     params?: Record<string, any>;
     query?: Record<string, any>;
-    body?: Record<string, any> | FormData;
+    body?: RequestBody;
   }
 
   export type Prettify<T> = {
