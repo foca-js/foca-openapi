@@ -8,6 +8,7 @@ test('从requestBody字段获取', () => {
       get: {
         responses: {},
         requestBody: {
+          required: true,
           content: {
             'application/json': {
               schema: { type: 'object', properties: { foo: { type: 'string' } } },
@@ -40,6 +41,7 @@ test('多个返回类型', () => {
       get: {
         responses: {},
         requestBody: {
+          required: true,
           content: {
             'application/json': {
               schema: { type: 'object', properties: { foo: { type: 'string' } } },
@@ -122,6 +124,7 @@ test('*/* 类型被忽略', () => {
       get: {
         responses: {},
         requestBody: {
+          required: true,
           content: {
             '*/*': {
               schema: { type: 'object', properties: { foo: { type: 'string' } } },
@@ -144,4 +147,67 @@ test('*/* 类型被忽略', () => {
       "contentTypes": [],
     }
   `);
+});
+
+test('required 缺省时按 OpenAPI 默认为 false，body 可选', () => {
+  const docs = getBasicDocument({
+    '/': {
+      post: {
+        responses: {},
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { foo: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const result = parseRequestBody(docs, docs.paths['/']!.post!);
+  expect(result.body.optional).toBe(true);
+  expect(result.body.types).toHaveLength(1);
+});
+
+test('required: false 时 body 可选', () => {
+  const docs = getBasicDocument({
+    '/': {
+      post: {
+        responses: {},
+        requestBody: {
+          required: false,
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { foo: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const result = parseRequestBody(docs, docs.paths['/']!.post!);
+  expect(result.body.optional).toBe(true);
+});
+
+test('required: true 时 body 必填', () => {
+  const docs = getBasicDocument({
+    '/': {
+      post: {
+        responses: {},
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { foo: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const result = parseRequestBody(docs, docs.paths['/']!.post!);
+  expect(result.body.optional).toBe(false);
 });

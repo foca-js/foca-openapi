@@ -21,7 +21,8 @@ export const parseRequestBody = (
     contentTypes: contentTypes.filter((item) => item !== '*/*'),
     body: {
       types,
-      optional: contentTypes.length === 0,
+      // OpenAPI 3.0：requestBody.required 默认 false
+      optional: contentTypes.length === 0 || requestBody.required !== true,
     },
   };
 };
