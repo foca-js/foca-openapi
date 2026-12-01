@@ -99,7 +99,7 @@ test('完整的文件内容', async () => {
         request: {
           query?: OpenapiClient.GetUsersQuery;
           params: OpenapiClient.GetUsersParams;
-
+          header?: object;
           body: OpenapiClient.GetUsersBody;
         };
         response: OpenapiClient.GetUsersResponse;
@@ -107,6 +107,8 @@ test('完整的文件内容', async () => {
       '/users/{id}': BaseOpenapiClient.Prettify<{
         request: {
           query?: object;
+
+          header?: object;
         };
         response: unknown;
       }>;
@@ -174,7 +176,7 @@ test('完整的文件内容', async () => {
         request: {
           query?: OpenapiClient.GetUsersQuery;
           params: OpenapiClient.GetUsersParams;
-
+          header?: object;
           body: OpenapiClient.GetUsersBody;
         };
         response: OpenapiClient.GetUsersResponse;
@@ -182,6 +184,8 @@ test('完整的文件内容', async () => {
       '/users/{id}': BaseOpenapiClient.Prettify<{
         request: {
           query?: object;
+
+          header?: object;
         };
         response: unknown;
       }>;
@@ -247,7 +251,7 @@ test('完整的文件内容', async () => {
         request: {
           query?: OpenapiClient.GetUsersQuery;
           params: OpenapiClient.GetUsersParams;
-
+          header?: object;
           body: OpenapiClient.GetUsersBody;
         };
         response: OpenapiClient.GetUsersResponse;
@@ -255,6 +259,8 @@ test('完整的文件内容', async () => {
       '/users/{id}': BaseOpenapiClient.Prettify<{
         request: {
           query?: object;
+
+          header?: object;
         };
         response: unknown;
       }>;
@@ -600,6 +606,8 @@ describe('接口映射', () => {
         '/a': BaseOpenapiClient.Prettify<{
           request: {
             query?: object;
+
+            header?: object;
           };
           response: unknown;
         }>;
@@ -632,7 +640,7 @@ describe('接口映射', () => {
           request: {
             query?: Client.AaQuery;
             params?: Client.AaParams;
-
+            header?: object;
             body?: Client.AaBody;
           };
           response: Client.AaResponse;
@@ -666,7 +674,7 @@ describe('接口映射', () => {
           request: {
             query: Client.AaQuery;
             params: Client.AaParams;
-
+            header?: object;
             body: Client.AaBody;
           };
           response: Client.AaResponse;

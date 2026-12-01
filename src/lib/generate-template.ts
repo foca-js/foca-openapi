@@ -231,7 +231,7 @@ interface ${className}_${method}_paths {
       request: {
         ${meta.query.types.length ? `query${meta.query.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_query'))};` : 'query?: object;'}
         ${meta.params.types.length ? `params${meta.params.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_params'))};` : ''}
-        ${meta.header?.types.length ? `header${meta.header.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_header'))};` : ''}
+        ${meta.header?.types.length ? `header${meta.header.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_header'))};` : 'header?: object;'}
         ${meta.body.types.length ? `body${meta.body.optional ? '?' : ''}: ${className}.${upperFirst(camelCase(meta.key + '_body'))};` : ''}
       };
       response: ${meta.response.types.length ? `${className}.${upperFirst(camelCase(meta.key + '_response'))}` : 'unknown'}

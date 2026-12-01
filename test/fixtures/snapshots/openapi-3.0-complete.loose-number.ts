@@ -415,6 +415,8 @@ interface OpenapiClientComplete_get_paths {
   '/primitives/all': BaseOpenapiClient.Prettify<{
     request: {
       query: OpenapiClientComplete.GetPrimitivesAllQuery;
+
+      header?: object;
     };
     response: OpenapiClientComplete.GetPrimitivesAllResponse;
   }>;
@@ -422,6 +424,7 @@ interface OpenapiClientComplete_get_paths {
     request: {
       query?: object;
       params: OpenapiClientComplete.GetUsersByIdParams;
+      header?: object;
     };
     response: OpenapiClientComplete.GetUsersByIdResponse;
   }>;
@@ -429,42 +432,55 @@ interface OpenapiClientComplete_get_paths {
     request: {
       query: OpenapiClientComplete.GetUsersByUserIdPostsByPostIdQuery;
       params: OpenapiClientComplete.GetUsersByUserIdPostsByPostIdParams;
+      header?: object;
     };
     response: OpenapiClientComplete.GetUsersByUserIdPostsByPostIdResponse;
   }>;
   '/edge/deep': BaseOpenapiClient.Prettify<{
     request: {
       query?: object;
+
+      header?: object;
     };
     response: OpenapiClientComplete.GetEdgeDeepResponse;
   }>;
   '/edge/comments': BaseOpenapiClient.Prettify<{
     request: {
       query?: object;
+
+      header?: object;
     };
     response: OpenapiClientComplete.GetEdgeCommentsResponse;
   }>;
   '/edge/no-content': BaseOpenapiClient.Prettify<{
     request: {
       query?: object;
+
+      header?: object;
     };
     response: unknown;
   }>;
   '/edge/optional-all': BaseOpenapiClient.Prettify<{
     request: {
       query?: object;
+
+      header?: object;
     };
     response: OpenapiClientComplete.GetEdgeOptionalAllResponse;
   }>;
   '/edge/required-query': BaseOpenapiClient.Prettify<{
     request: {
       query: OpenapiClientComplete.GetEdgeRequiredQueryQuery;
+
+      header?: object;
     };
     response: OpenapiClientComplete.GetEdgeRequiredQueryResponse;
   }>;
   '/edge/tree': BaseOpenapiClient.Prettify<{
     request: {
       query?: object;
+
+      header?: object;
     };
     response: OpenapiClientComplete.GetEdgeTreeResponse;
   }>;
@@ -479,6 +495,8 @@ interface OpenapiClientComplete_get_paths {
   '/edge/empty-path': BaseOpenapiClient.Prettify<{
     request: {
       query?: object;
+
+      header?: object;
     };
     response: OpenapiClientComplete.GetEdgeEmptyPathResponse;
   }>;
@@ -488,6 +506,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostPrimitivesAllBody;
     };
     response: OpenapiClientComplete.PostPrimitivesAllResponse;
@@ -496,6 +515,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostCombinatorsOneOfBody;
     };
     response: OpenapiClientComplete.PostCombinatorsOneOfResponse;
@@ -504,6 +524,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostCombinatorsAnyOfBody;
     };
     response: OpenapiClientComplete.PostCombinatorsAnyOfResponse;
@@ -512,6 +533,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostCombinatorsAllOfBody;
     };
     response: OpenapiClientComplete.PostCombinatorsAllOfResponse;
@@ -520,6 +542,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostContentUploadBody;
     };
     response: OpenapiClientComplete.PostContentUploadResponse;
@@ -528,6 +551,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostContentFormBody;
     };
     response: OpenapiClientComplete.PostContentFormResponse;
@@ -536,6 +560,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostContentMultiBodyBody;
     };
     response: OpenapiClientComplete.PostContentMultiBodyResponse;
@@ -544,6 +569,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostContentCreateUserBody;
     };
     response: OpenapiClientComplete.PostContentCreateUserResponse;
@@ -552,6 +578,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body?: OpenapiClientComplete.PostEdgeStarContentBody;
     };
     response: OpenapiClientComplete.PostEdgeStarContentResponse;
@@ -560,6 +587,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostEdgeDuplicateOneofBody;
     };
     response: OpenapiClientComplete.PostEdgeDuplicateOneofResponse;
@@ -568,6 +596,7 @@ interface OpenapiClientComplete_post_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PostEdgeReadWriteBody;
     };
     response: OpenapiClientComplete.PostEdgeReadWriteResponse;
@@ -578,6 +607,7 @@ interface OpenapiClientComplete_put_paths {
     request: {
       query?: object;
 
+      header?: object;
       body: OpenapiClientComplete.PutCombinatorsMixedBody;
     };
     response: OpenapiClientComplete.PutCombinatorsMixedResponse;
@@ -588,7 +618,7 @@ interface OpenapiClientComplete_patch_paths {
     request: {
       query?: OpenapiClientComplete.PatchUsersByIdQuery;
       params: OpenapiClientComplete.PatchUsersByIdParams;
-
+      header?: object;
       body?: OpenapiClientComplete.PatchUsersByIdBody;
     };
     response: OpenapiClientComplete.PatchUsersByIdResponse;
@@ -599,6 +629,7 @@ interface OpenapiClientComplete_delete_paths {
     request: {
       query?: object;
       params: OpenapiClientComplete.DeleteUsersByIdParams;
+      header?: object;
     };
     response: unknown;
   }>;
