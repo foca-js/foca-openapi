@@ -27,7 +27,7 @@
     "rootDir": "./",
     "noEmit": true,
     "importHelpers": false,
-    "downlevelIteration": true,
+    "types": ["node"],
     "noImplicitAny": true,
     "noImplicitThis": true,
     "allowSyntheticDefaultImports": true,

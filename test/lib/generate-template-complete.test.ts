@@ -1,65 +1,72 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import ts from 'typescript';
 import { expect, test } from 'vitest';
 import { generateTemplate } from '../../src/lib/generate-template';
 import { openapi30CompleteDocument } from '../fixtures/openapi-3.0-complete';
 
 const snapshotDir = path.resolve('test/fixtures/snapshots');
 const projectRoot = path.resolve('.');
+const tscPath = path.join(
+  path.dirname(createRequire(import.meta.url).resolve('typescript/package.json')),
+  'bin/tsc',
+);
 
-/** 去掉 @ts-nocheck 后，用当前源码检查生成结果能否赋给 request() */
+/** 去掉 @ts-nocheck 后，用 tsc 检查生成结果能否赋给 request() */
 const typecheckGenerated = (filePath: string) => {
   const source = readFileSync(filePath, 'utf8').replace('// @ts-nocheck\n', '');
-  const options: ts.CompilerOptions = {
-    strict: true,
-    noEmit: true,
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    skipLibCheck: true,
-    baseUrl: projectRoot,
-    paths: { 'foca-openapi': ['src/index.ts'] },
-    esModuleInterop: true,
-    verbatimModuleSyntax: true,
-    noImplicitOverride: true,
-    noUnusedLocals: true,
-    noUnusedParameters: true,
-    noUncheckedIndexedAccess: true,
-    noPropertyAccessFromIndexSignature: true,
-    lib: ['lib.es2023.d.ts'],
-    types: ['node'],
-  };
+  const dir = mkdtempSync(path.join(projectRoot, '.tmp-typecheck-'));
+  const generatedFile = path.join(dir, 'generated.ts');
+  const configFile = path.join(dir, 'tsconfig.json');
+  const indexPath = path.relative(dir, path.join(projectRoot, 'src/index.ts'));
 
-  const sameFile = (fileName: string) =>
-    path.resolve(fileName) === path.resolve(filePath);
-  const host = ts.createCompilerHost(options, true);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.getSourceFile = (fileName, languageVersion, onError, shouldCreate) => {
-    if (sameFile(fileName)) {
-      return ts.createSourceFile(fileName, source, languageVersion, true);
-    }
-    return getSourceFile(fileName, languageVersion, onError, shouldCreate);
-  };
-  const readFile = host.readFile.bind(host);
-  host.readFile = (fileName) => (sameFile(fileName) ? source : readFile(fileName));
+  writeFileSync(generatedFile, source);
+  writeFileSync(
+    configFile,
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        noEmit: true,
+        target: 'ES2022',
+        module: 'ESNext',
+        moduleResolution: 'Bundler',
+        skipLibCheck: true,
+        lib: ['ES2023'],
+        types: ['node'],
+        typeRoots: [path.join(projectRoot, 'node_modules/@types')],
+        paths: {
+          'foca-openapi': [indexPath.startsWith('.') ? indexPath : `./${indexPath}`],
+        },
+        esModuleInterop: true,
+        verbatimModuleSyntax: true,
+        noImplicitOverride: true,
+        noUnusedLocals: true,
+        noUnusedParameters: true,
+        noUncheckedIndexedAccess: true,
+        noPropertyAccessFromIndexSignature: true,
+      },
+      files: ['generated.ts'],
+    }),
+  );
 
-  const program = ts.createProgram([filePath], options, host);
-  const checked = program.getSourceFile(filePath);
-  if (!checked || checked.text.includes('@ts-nocheck')) {
-    throw new Error(`类型检查没有覆盖去掉 nocheck 的生成结果: ${filePath}`);
-  }
-  return ts
-    .getPreEmitDiagnostics(program)
-    .filter((diagnostic) => !diagnostic.file || sameFile(diagnostic.file.fileName))
-    .map((diagnostic) => {
-      const position =
-        diagnostic.file && diagnostic.start != null
-          ? diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start)
-          : undefined;
-      const at = position ? `${position.line + 1}:${position.character + 1} ` : '';
-      return `${at}${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`;
+  try {
+    execFileSync(process.execPath, [tscPath, '-p', configFile], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
+    return [] as string[];
+  } catch (error) {
+    const output = error as { stdout?: string; stderr?: string };
+    const text = `${output.stdout ?? ''}${output.stderr ?? ''}`.trim();
+    return text
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => line.replace(generatedFile, path.basename(filePath)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 };
 
 test('OpenAPI 3.0 完整文档 → rest 模式快照', async () => {
