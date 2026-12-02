@@ -1,4 +1,11 @@
+packages:
+  - generator
 allowBuilds:
   '@swc/core': true
   esbuild: true
   '@scarf/scarf': false
+minimumReleaseAgeExclude:
+  - '@aomex/*'
+permissions:
+  tsdown:
+    skills: false

@@ -1,0 +1,15 @@
+{
+  "name": "openapi-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "aomex openapi-yaml && aomex openapi-json"
+  },
+  "devDependencies": {
+    "@aomex/common": "^4.13.0",
+    "@aomex/console": "^4.13.0",
+    "@aomex/logger": "^4.13.0",
+    "@aomex/openapi-generator": "^4.13.0",
+    "@aomex/web": "^4.13.0"
+  }
+}

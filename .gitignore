@@ -14,5 +14,5 @@ coverage/
 *.d.mts
 *.js.map
 /adapters
-openapi/
+/src/openapi
 build/

@@ -1,5 +1,5 @@
 import { defineConfig } from './src/define-config';
 
 export default defineConfig({
-  url: './openapi/openapi.json',
+  url: './generator/openapi.json',
 });
