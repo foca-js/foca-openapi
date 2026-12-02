@@ -71,10 +71,14 @@ import { fetchAdapter } from 'foca-openapi/adapters/fetch';
 
 # SSE
 
-响应的媒体类型是 `text/event-stream` 时，生成的方法返回异步迭代，每一项的类型来自 `itemSchema`。`oneOf` 配上 `discriminator.propertyName: event` 后，`data` 会按事件名收窄。`data` 若是 JSON，结构写在 `contentSchema` 里。
+响应的媒体类型是 `text/event-stream` 时，生成的方法返回 `SseStream`：既能 `for await`，也能 `on(事件名, 回调)`。每一项的类型来自 `itemSchema`。`oneOf` 配上 `discriminator.propertyName: event` 后，`data` 会按事件名收窄。`data` 若是 JSON，结构写在 `contentSchema` 里。
 
 ```typescript
 const events = await client.get('/chat');
+
+events.on('message', (data) => {
+  data.text;
+});
 
 for await (const event of events) {
   if (event.event === 'message') {
@@ -83,9 +87,9 @@ for await (const event of events) {
 }
 ```
 
-服务器没有写 `event` 时，值是 `message`。`data` 是 JSON 对象、数组或 `null` 时会解析成对应的值，其余内容保持字符串。断线后不会自动重连。
+帧上没写 `event:` 时，按 SSE 约定事件名是 `message`，这里也会填进 `event.event`。`data` 若以 `{`、`[` 开头或等于 `null`，会按 JSON 解析，否则保留字符串。流结束会触发 `close`，失败会触发 `error`。客户端不会自动重连。
 
-浏览器和 Node 里用 fetch 就能逐条收到事件。axios 在 Node 里可以直接用；浏览器里要给它配上 fetch 适配器，默认的 XHR 会失败。Taro 和 uni-app 只在能分块返回的小程序端可用，例如微信小程序。当前环境读不到流时，这次调用会直接失败。
+fetch 在浏览器和 Node 都能用。axios 在 Node 可直接用，浏览器里需改用 fetch 适配器。Taro / uni-app 仅支持能分块返回的端（如微信小程序）；读不到流时，这次调用会失败。
 
 # 多份文档
 

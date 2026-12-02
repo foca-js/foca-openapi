@@ -1,4 +1,8 @@
-import { type BaseOpenapiClient, type string as OpenapiString } from 'foca-openapi';
+import {
+  type BaseOpenapiClient,
+  type SseStream,
+  type string as OpenapiString,
+} from 'foca-openapi';
 import type { OpenapiClientComplete as Rest30 } from '../fixtures/snapshots/openapi-3.0-complete.rest';
 import type { OpenapiClientComplete as Rpc30 } from '../fixtures/snapshots/openapi-3.0-complete.rpc';
 import type { OpenapiClientComplete as Group30 } from '../fixtures/snapshots/openapi-3.0-complete.rpc-group';
@@ -3046,7 +3050,7 @@ export async function generatedClientTypes() {
       Parameters<typeof rest32.get<'/oas32/querystring'>>[1]
     >['header'],
   ) satisfies true;
-  exact<AsyncIterable<AsGenerated<Rest32.GetOas32SseResponse>>>()(
+  exact<SseStream<AsGenerated<Rest32.GetOas32SseResponse>>>()(
     await rest32.get('/oas32/sse', null as never),
   ) satisfies true;
   exact<object | undefined>()(
@@ -3488,7 +3492,7 @@ export async function generatedClientTypes() {
       Parameters<typeof rpc32.getOas32Querystring>[0]
     >['header'],
   ) satisfies true;
-  exact<AsyncIterable<AsGenerated<Rpc32.GetOas32SseResponse>>>()(
+  exact<SseStream<AsGenerated<Rpc32.GetOas32SseResponse>>>()(
     await rpc32.getOas32Sse(null as never),
   ) satisfies true;
   exact<object | undefined>()(
@@ -4062,7 +4066,7 @@ export async function generatedClientTypes() {
       Parameters<typeof group32.oas_32.getOas32Querystring>[0]
     >['header'],
   ) satisfies true;
-  exact<AsyncIterable<AsGenerated<Group32.GetOas32SseResponse>>>()(
+  exact<SseStream<AsGenerated<Group32.GetOas32SseResponse>>>()(
     await group32.oas_32.getOas32Sse(null as never),
   ) satisfies true;
   exact<object | undefined>()(
@@ -4296,6 +4300,16 @@ export async function generatedClientTypes() {
   }
 
   const events = await rest32.get('/oas32/sse');
+  events.on('message', (data, message) => {
+    data.text satisfies string;
+    message.event satisfies 'message';
+  });
+  events.on('done', (data) => {
+    data satisfies string;
+  });
+  // @ts-expect-error 没有这个事件名
+  events.on('missing', () => {});
+
   for await (const event of events) {
     if (event.event === 'message') {
       event.data.text satisfies string;
@@ -4313,6 +4327,9 @@ export async function generatedClientTypes() {
   events.event;
 
   const rpcEvents = await rpc32.getOas32Sse();
+  rpcEvents.on('message', (data) => {
+    data.text satisfies string;
+  });
   for await (const event of rpcEvents) {
     if (event.event === 'message') {
       event.data.text satisfies string;

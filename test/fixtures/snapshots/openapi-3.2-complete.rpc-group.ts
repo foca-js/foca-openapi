@@ -2,7 +2,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BaseOpenapiClient, type string } from 'foca-openapi';
+import { BaseOpenapiClient, type SseStream, type string } from 'foca-openapi';
 
 export namespace OpenapiClientComplete {
   export type TreeNodeResponse = { id: number; children?: TreeNodeResponse[] | null };
@@ -645,9 +645,7 @@ export class OpenapiClientComplete<
     getOas32Sse: (
       opts?: OpenapiClientComplete_get_paths['/oas32/sse']['request'] &
         BaseOpenapiClient.UserInputOpts<T>,
-    ): Promise<
-      AsyncIterable<OpenapiClientComplete_get_paths['/oas32/sse']['response']>
-    > => {
+    ): Promise<SseStream<OpenapiClientComplete_get_paths['/oas32/sse']['response']>> => {
       return this.request('/oas32/sse', 'get', opts);
     },
 

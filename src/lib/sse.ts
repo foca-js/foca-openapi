@@ -8,6 +8,26 @@ export type SseEvent = {
   retry?: number;
 };
 
+type SseListener<
+  E extends { event: string; data: unknown },
+  N extends E['event'] & string,
+> = (data: Extract<E, { event: N }>['data'], message: Extract<E, { event: N }>) => void;
+
+/**
+ * SSE 流：可 `for await`，也可用 `on(event, listener)` 按事件名订阅。
+ * `error` / `close` 表示流本身的失败与结束。
+ */
+export interface SseStream<
+  E extends { event: string; data: unknown } = SseEvent,
+> extends AsyncIterable<E> {
+  on<N extends E['event'] & string>(event: N, listener: SseListener<E, N>): this;
+  on(event: 'error', listener: (error: unknown) => void): this;
+  on(event: 'close', listener: () => void): this;
+  off<N extends E['event'] & string>(event: N, listener: SseListener<E, N>): this;
+  off(event: 'error', listener: (error: unknown) => void): this;
+  off(event: 'close', listener: () => void): this;
+}
+
 export type SseChunkTask = {
   abort?: () => void;
   onChunkReceived?: (callback: (result: { data: ArrayBuffer }) => void) => void;
@@ -96,28 +116,111 @@ class Mailbox<T> {
   }
 }
 
-/** 把文本或字节分块解析成 SSE 事件 */
-export async function* parseEventStream(
-  chunks: AsyncIterable<Uint8Array | string>,
-): AsyncGenerator<SseEvent> {
-  const mailbox = new Mailbox<SseEvent>();
-  const decoder = new TextDecoder();
-  let retry: number | undefined;
-  const parser = createParser({
-    onRetry(value) {
-      retry = value;
-    },
-    onEvent(event) {
-      const current = retry;
-      retry = undefined;
-      mailbox.push(toSseEvent(event, current));
-    },
-  });
+type AnyListener = (...args: never[]) => void;
 
-  const iterator = chunks[Symbol.asyncIterator]();
-  const consuming = (async () => {
+class SseStreamImpl<E extends SseEvent = SseEvent> implements SseStream<E> {
+  private readonly listeners = new Map<string, Set<AnyListener>>();
+  private readonly mailboxes = new Set<Mailbox<E>>();
+  private started = false;
+  private stopped = false;
+  private iterator: AsyncIterator<Uint8Array | string> | undefined;
+
+  constructor(private readonly chunks: AsyncIterable<Uint8Array | string>) {}
+
+  on(event: string, listener: AnyListener): this {
+    let set = this.listeners.get(event);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(event, set);
+    }
+    set.add(listener);
+    this.ensureStarted();
+    return this;
+  }
+
+  off(event: string, listener: AnyListener): this {
+    const set = this.listeners.get(event);
+    if (!set) return this;
+    set.delete(listener);
+    if (!set.size) this.listeners.delete(event);
+    this.maybeStop();
+    return this;
+  }
+
+  [Symbol.asyncIterator](): AsyncIterator<E> {
+    const mailbox = new Mailbox<E>();
+    this.mailboxes.add(mailbox);
+    this.ensureStarted();
+    return {
+      next: () => mailbox.next(),
+      return: async () => {
+        this.mailboxes.delete(mailbox);
+        mailbox.finish();
+        this.maybeStop();
+        return { value: undefined, done: true };
+      },
+    };
+  }
+
+  private hasConsumers() {
+    if (this.mailboxes.size) return true;
+    for (const set of this.listeners.values()) {
+      if (set.size) return true;
+    }
+    return false;
+  }
+
+  private ensureStarted() {
+    if (this.started || this.stopped) return;
+    this.started = true;
+    this.iterator = this.chunks[Symbol.asyncIterator]();
+    void this.pump();
+  }
+
+  private maybeStop() {
+    if (!this.started || this.stopped || this.hasConsumers()) return;
+    this.stopped = true;
+    void this.iterator?.return?.();
+  }
+
+  private emit(event: string, ...args: unknown[]) {
+    const set = this.listeners.get(event);
+    if (!set) return;
+    for (const listener of [...set]) {
+      (listener as (...values: unknown[]) => void)(...args);
+    }
+  }
+
+  private publish(message: E) {
+    this.emit(message.event, message.data, message);
+    for (const mailbox of this.mailboxes) mailbox.push(message);
+  }
+
+  private finish(error?: unknown) {
+    this.stopped = true;
+    if (error !== undefined) this.emit('error', error);
+    else this.emit('close');
+    for (const mailbox of this.mailboxes) mailbox.finish(error);
+    this.mailboxes.clear();
+  }
+
+  private async pump() {
+    const decoder = new TextDecoder();
+    let retry: number | undefined;
+    const parser = createParser({
+      onRetry(value) {
+        retry = value;
+      },
+      onEvent: (event) => {
+        const current = retry;
+        retry = undefined;
+        this.publish(toSseEvent(event, current) as E);
+      },
+    });
+
     try {
-      while (true) {
+      const iterator = this.iterator!;
+      while (!this.stopped) {
         const next = await iterator.next();
         if (next.done) break;
         const chunk = next.value;
@@ -125,26 +228,24 @@ export async function* parseEventStream(
           typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true }),
         );
       }
-      const tail = decoder.decode();
-      if (tail) parser.feed(tail);
-      parser.reset({ consume: true });
-      mailbox.finish();
+      if (!this.stopped) {
+        const tail = decoder.decode();
+        if (tail) parser.feed(tail);
+        parser.reset({ consume: true });
+        this.finish();
+      }
     } catch (error) {
-      mailbox.finish(error);
+      this.finish(error);
+    } finally {
+      await this.iterator?.return?.().catch(() => undefined);
     }
-  })();
-
-  try {
-    while (true) {
-      const next = await mailbox.next();
-      if (next.done) return;
-      yield next.value;
-    }
-  } finally {
-    await iterator.return?.();
-    await consuming.catch(() => undefined);
   }
 }
+
+/** 把文本或字节分块解析成可订阅、可迭代的 SSE 流 */
+export const parseEventStream = <E extends SseEvent = SseEvent>(
+  chunks: AsyncIterable<Uint8Array | string>,
+): SseStream<E> => new SseStreamImpl<E>(chunks);
 
 const isReadableStream = (source: unknown): source is ReadableStream<Uint8Array> =>
   !!source && typeof (source as ReadableStream<Uint8Array>).getReader === 'function';
