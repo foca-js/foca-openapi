@@ -1,5 +1,24 @@
 # Changelog
 
+# [2.4.0](https://github.com/foca-js/foca-openapi/compare/2.3.4...2.4.0) (2026-12-02)
+
+### Bug Fixes
+
+* 修正生成模板中的注释格式并更新requestBody.required逻辑 ([46ac6aa](https://github.com/foca-js/foca-openapi/commit/46ac6aa8adda36e073f63ecf65836040fb3df12e))
+* 参数没有 schema 时从 content 解析类型 ([dfd6deb](https://github.com/foca-js/foca-openapi/commit/dfd6deb8ff594c61285f6a41a4151225e8e14ca9))
+* 循环 $ref 收成具名类型，避免递归展开 ([11ecb40](https://github.com/foca-js/foca-openapi/commit/11ecb40c3fb90e47625557de0cdc4045f9b70c5d))
+* 添加可选的 header 参数到请求接口定义 ([03ac156](https://github.com/foca-js/foca-openapi/commit/03ac15661c8b5cf84b8df650c0a5df51e9c01adb))
+* 解析 header 参数并合并进请求头 ([d7ae56a](https://github.com/foca-js/foca-openapi/commit/d7ae56af6a6582625267fa1b594c1e9483a6d70a))
+* 请求体支持 string 与 Blob，避免纯文本被序列化成 JSON ([262bf19](https://github.com/foca-js/foca-openapi/commit/262bf197f4317f7bcad01e327732d72ed71d9335))
+* 请求体支持数字、布尔值、null 和数组 ([c8b91d0](https://github.com/foca-js/foca-openapi/commit/c8b91d08718ff1359826ab695bed38e473c4092e))
+* 请求类型去掉 readOnly 字段，响应类型去掉 writeOnly 字段 ([b589d79](https://github.com/foca-js/foca-openapi/commit/b589d79c5efcd1c1b3a77bbf64db9d883882adb4))
+
+### Features
+
+* 增强 SSE 支持，添加 SseStream 类型和事件监听功能 ([a004f3d](https://github.com/foca-js/foca-openapi/commit/a004f3dcbfdf59cc1d99e5b9ab8d932eee99ed42))
+* 添加对 OpenAPI 3.1 和 3.2 的支持 ([150f3a7](https://github.com/foca-js/foca-openapi/commit/150f3a7909e8b589459fb08795d97e5df783f62c))
+* 添加对 SSE (Server-Sent Events) 的支持，包括解析和适配器更新 ([8e05545](https://github.com/foca-js/foca-openapi/commit/8e0554513facb17e9d6c45cf5aa2eb8342710cf7))
+
 ## [2.3.4](https://github.com/foca-js/foca-openapi/compare/2.3.3...2.3.4) (2025-08-25)
 
 
