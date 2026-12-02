@@ -1,4 +1,5 @@
 import type { OpenapiClientAdapter } from '../lib/adapter';
+import { chunksFrom, parseEventStream } from '../lib/sse';
 
 /**
  * fetch适配器，也可以传入模拟的fetch
@@ -54,6 +55,7 @@ export const fetchAdapter = (opts: {
 
       const response = await fetcher(url, opts.onBeforeRequest?.(config) || config);
 
+      if (opts.responseType === 'sse') return parseEventStream(chunksFrom(response.body));
       return opts.responseType === 'json' ? response.json() : response.text();
     },
   };

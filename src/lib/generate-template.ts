@@ -6,6 +6,7 @@ import { generateComments } from './generate-comments';
 import type { OpenapiClientConfig } from '../define-config';
 import { pickContentTypes } from './template';
 import type { OpenapiV3Document } from './openapi-document';
+import { hasEventStream } from './sse';
 
 const inputsOptional = (meta: {
   query: { optional: boolean };
@@ -108,6 +109,32 @@ const visibleRestMethod = (
   fixedQuery: boolean,
 ) => (fixedQuery && method === 'query') || metas[method].length > 0;
 
+const operationResponse = (
+  className: string,
+  method: (typeof methods)[number],
+  uri: string,
+  responseTypes: string[],
+) => {
+  const item = `${className}_${method}_paths['${uri}']['response']`;
+  return hasEventStream(responseTypes) ? `AsyncIterable<${item}>` : item;
+};
+
+/** rest 的一个方法覆盖多条路径，只有 SSE 路径返回异步迭代 */
+const restResponse = (
+  className: string,
+  method: (typeof methods)[number],
+  metas: Metas,
+) => {
+  const item = `${className}_${method}_paths[K]['response']`;
+  const uris = metas[method].map((meta) => meta.uri);
+  const sseUris = metas[method]
+    .filter((meta) => hasEventStream(meta.responseTypes))
+    .map((meta) => meta.uri);
+  if (sseUris.length === 0) return item;
+  if (sseUris.length === uris.length) return `AsyncIterable<${item}>`;
+  return `K extends '${sseUris.join("' | '")}' ? AsyncIterable<${item}> : ${item}`;
+};
+
 export const generateMethodModeClass = (
   className: string,
   metas: Metas,
@@ -136,7 +163,7 @@ export class ${className}<T extends object = object> extends BaseOpenapiClient<T
 
       return `${method}<K extends keyof ${className}_${method}_paths>(
         uri: K, ...rest: ${opts}
-      ): Promise<${className}_${method}_paths[K]['response']> {
+      ): Promise<${restResponse(className, method, metas)}> {
         return this.request(uri, "${method}", ...rest);
       }
       `;
@@ -156,7 +183,7 @@ export class ${className}<T extends object = object> extends BaseOpenapiClient<T
         const optional = inputsOptional(meta);
 
         return `
-        ${generateComments(meta)}${camelCase(meta.key)}(opts${optional ? '?' : ''}: ${className}_${method}_paths['${meta.uri}']['request'] & BaseOpenapiClient.UserInputOpts<T>): Promise<${className}_${method}_paths['${meta.uri}']['response']> {
+        ${generateComments(meta)}${camelCase(meta.key)}(opts${optional ? '?' : ''}: ${className}_${method}_paths['${meta.uri}']['request'] & BaseOpenapiClient.UserInputOpts<T>): Promise<${operationResponse(className, method, meta.uri, meta.responseTypes)}> {
           return this.request('${meta.uri}', "${method}", opts);
         }
         `;
@@ -187,7 +214,7 @@ export class ${className}<T extends object = object> extends BaseOpenapiClient<T
             .map((meta) => {
               const optional = inputsOptional(meta);
 
-              return `${generateComments(meta)}${camelCase(meta.key)}: (opts${optional ? '?' : ''}: ${className}_${method}_paths['${meta.uri}']['request'] & BaseOpenapiClient.UserInputOpts<T>): Promise<${className}_${method}_paths['${meta.uri}']['response']> => {
+              return `${generateComments(meta)}${camelCase(meta.key)}: (opts${optional ? '?' : ''}: ${className}_${method}_paths['${meta.uri}']['request'] & BaseOpenapiClient.UserInputOpts<T>): Promise<${operationResponse(className, method, meta.uri, meta.responseTypes)}> => {
                 return this.request('${meta.uri}', '${method}', opts);
               }`;
             });
@@ -213,11 +240,11 @@ export const generateContentTypeTpl = (metas: Metas) => {
         ${metas[method]
           .map(({ uri, contentTypes, responseTypes }) => {
             const requestContentType = contentTypes[0] || 'application/json';
-            const responseContentType = responseTypes.some((item) =>
-              item.startsWith('text/'),
-            )
-              ? 'text'
-              : 'json';
+            const responseContentType = hasEventStream(responseTypes)
+              ? 'sse'
+              : responseTypes.some((item) => item.startsWith('text/'))
+                ? 'text'
+                : 'json';
             const isJSONRequest = requestContentType === 'application/json';
             const isJSONResponse = responseContentType === 'json';
 

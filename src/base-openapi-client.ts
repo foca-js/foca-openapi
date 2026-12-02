@@ -55,7 +55,7 @@ export namespace BaseOpenapiClient {
     /**
      * 响应类型
      */
-    responseType?: 'json' | 'text';
+    responseType?: 'json' | 'text' | 'sse';
     /**
      * 请求之前动态修改配置
      */

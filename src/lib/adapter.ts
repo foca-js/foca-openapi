@@ -62,7 +62,7 @@ export interface OpenapiClientAdapter<T extends object = object> {
       /**
        * 响应类型
        */
-      responseType: 'json' | 'text';
+      responseType: 'json' | 'text' | 'sse';
       /**
        * 请求报文
        */

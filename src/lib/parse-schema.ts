@@ -14,6 +14,11 @@ export type SchemaContext = {
   cyclic: Set<string>;
   names: Map<string, string>;
   defs: Map<string, SchemaAlias>;
+  /**
+   * 3.1/3.2：SSE 的字符串字段若带 `contentMediaType: application/json`，
+   * 类型改用 `contentSchema`。运行时会解析对象、数组和 null。
+   */
+  decodeContentSchema?: boolean;
 };
 
 export const createSchemaContext = (): SchemaContext => ({
@@ -76,6 +81,43 @@ const typeNames = (schema: OasSchemaObject) => {
 /** 3.0 的 nullable，以及 3.1/3.2 写在 type 里的 null，都表示可以是 null */
 const isNullable = (schema: OasSchemaObject) =>
   schema.nullable === true || typeNames(schema).includes('null');
+
+/** 运行时会把 SSE data 里的对象、数组、null 解析出来，这些 contentSchema 才能换成解析后的类型 */
+const runtimeDecodedSchema = (docs: OpenapiV3Document, schema: OasSchema): boolean => {
+  const resolved = refToObject(docs, schema);
+  if (!isSchemaObject(resolved)) return false;
+  const branches = [
+    ...(resolved.oneOf ?? []),
+    ...(resolved.anyOf ?? []),
+    ...(resolved.allOf ?? []),
+  ];
+  if (branches.length) return branches.every((item) => runtimeDecodedSchema(docs, item));
+  const names = typeNames(resolved);
+  if (!names.length) return !!resolved.properties;
+  return names.every((name) => name === 'object' || name === 'array' || name === 'null');
+};
+
+/** 3.1/3.2 contentMediaType + contentSchema */
+const decodedContentSchema = (
+  docs: OpenapiV3Document,
+  schema: OasSchemaObject,
+  ctx: SchemaContext,
+): OasSchema | undefined => {
+  if (!ctx.decodeContentSchema) return;
+  const mediaType = schema.contentMediaType;
+  const contentSchema = schema.contentSchema;
+  if (
+    typeof mediaType !== 'string' ||
+    contentSchema == null ||
+    typeof contentSchema === 'boolean'
+  ) {
+    return;
+  }
+  const media = mediaType.split(';')[0]?.trim().toLowerCase();
+  if (media !== 'application/json' && !media?.endsWith('+json')) return;
+  if (!runtimeDecodedSchema(docs, contentSchema as OasSchema)) return;
+  return contentSchema as OasSchema;
+};
 
 const literal = (value: unknown) => {
   if (
@@ -179,7 +221,12 @@ const renderTyped = (
         return `(string.BigInt${nullable})`;
       }
       return `(number${nullable})`;
-    case 'string':
+    case 'string': {
+      const decoded = decodedContentSchema(docs, schema, ctx);
+      if (decoded) {
+        const inner = parseSchema(docs, decoded, usage, ctx);
+        return nullable ? `(${inner}${nullable})` : inner;
+      }
       switch (schema.format) {
         case 'binary':
           return `(Blob${nullable})`;
@@ -200,6 +247,7 @@ const renderTyped = (
         default:
           return `(string${nullable})`;
       }
+    }
     case 'array':
       return renderArray(docs, schema, nullable, usage, ctx);
     case 'object':
@@ -313,7 +361,25 @@ const parseOf = (
     );
   };
 
-  for (const one of oneOf) oneTypes.add(parseBranch(one));
+  const discriminatorLiteral = (item: OasSchema) => {
+    const discriminator = schema.discriminator;
+    if (!discriminator || typeof discriminator !== 'object') return;
+    const { propertyName, mapping } = discriminator;
+    if (typeof propertyName !== 'string' || !propertyName) return;
+    if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) return;
+    if (!isSchemaObject(item) || !item.$ref) return;
+    const keys = Object.entries(mapping).filter(([, target]) => target === item.$ref);
+    if (!keys.length) return;
+    const values = keys.map(([key]) => JSON.stringify(key)).join(' | ');
+    return `{ ${JSON.stringify(propertyName)}: ${values} }`;
+  };
+
+  const withDiscriminator = (item: OasSchema, parsed: string) => {
+    const literal = discriminatorLiteral(item);
+    return literal ? `(${parsed} & ${literal})` : parsed;
+  };
+
+  for (const one of oneOf) oneTypes.add(withDiscriminator(one, parseBranch(one)));
   for (const any of anyOf) anyTypes.add(parseBranch(any));
   for (const all of allOf) allTypes.add(parseBranch(all));
 

@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { expect, test, vitest } from 'vitest';
 import { methods } from '../../src';
 import { utils } from '../../src/utils';
@@ -139,6 +140,54 @@ test('字符串类型的响应', async () => {
     utils,
   );
   expect(response).toBe('foo-bar');
+
+  spy.mockRestore();
+});
+
+test('Node 流按 SSE 事件返回', async () => {
+  const adapter = axiosAdapter(axios);
+  const spy = vitest.spyOn(axios, 'request').mockImplementation(async () => {
+    return {
+      data: Readable.from([Buffer.from('data: {"ok":true}\n\n')]),
+    } as any;
+  });
+
+  const response = await adapter.request(
+    {
+      uri: '/sse',
+      method: 'get',
+      requestBodyType: 'application/json',
+      responseType: 'sse',
+      headers: {},
+    },
+    utils,
+  );
+  const events = [];
+  for await (const event of response) events.push(event);
+  expect(events).toEqual([{ event: 'message', data: { ok: true } }]);
+  expect(spy).toHaveBeenCalledWith(expect.objectContaining({ responseType: 'stream' }));
+
+  spy.mockRestore();
+});
+
+test('拿不到流时 SSE 失败', async () => {
+  const adapter = axiosAdapter(axios);
+  const spy = vitest.spyOn(axios, 'request').mockImplementation(async () => {
+    return { data: 'event: x\ndata: 1\n\n' } as any;
+  });
+
+  await expect(
+    adapter.request(
+      {
+        uri: '/sse',
+        method: 'get',
+        requestBodyType: 'application/json',
+        responseType: 'sse',
+        headers: {},
+      },
+      utils,
+    ),
+  ).rejects.toThrow('当前环境无法读取 SSE 流');
 
   spy.mockRestore();
 });

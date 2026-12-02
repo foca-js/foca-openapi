@@ -135,11 +135,11 @@ export namespace OpenapiClientComplete {
     q?: string | null;
   };
   export type GetOas32QuerystringResponse = boolean;
-  export type GetOas32SseResponse = {
-    event: string;
-    data: string | {} | null;
-    id?: string | null;
-  };
+  export type GetOas32SseResponse =
+    | ({ event: string; data: { text: string }; id?: string | null } & {
+        event: 'message';
+      })
+    | ({ event: string; data: string; id?: string | null } & { event: 'done' });
   export type GetEdgeEmptyPathResponse = { status: 'ok' | 'degraded' };
   export type PostPrimitivesAllBody = {
     bool: boolean;
@@ -430,7 +430,11 @@ export class OpenapiClientComplete<
           opts: OpenapiClientComplete_get_paths[K]['request'] &
             BaseOpenapiClient.UserInputOpts<T>,
         ]
-  ): Promise<OpenapiClientComplete_get_paths[K]['response']> {
+  ): Promise<
+    K extends '/oas32/sse'
+      ? AsyncIterable<OpenapiClientComplete_get_paths[K]['response']>
+      : OpenapiClientComplete_get_paths[K]['response']
+  > {
     return this.request(uri, 'get', ...rest);
   }
 
@@ -761,7 +765,7 @@ const contentTypes: Record<
     BaseOpenapiClient.UserInputOpts['responseType'],
   ]
 > = {
-  'get /oas32/sse': [void 0, 'text'],
+  'get /oas32/sse': [void 0, 'sse'],
 
   'post /content/upload': ['multipart/form-data', void 0],
   'post /content/form': ['application/x-www-form-urlencoded', 'text'],

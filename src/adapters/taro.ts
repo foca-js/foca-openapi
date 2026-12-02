@@ -1,5 +1,6 @@
 import type { OpenapiClientAdapter } from '../lib/adapter';
 import type Taro from '@tarojs/taro';
+import { eventsFromChunkTask } from '../lib/sse';
 
 /**
  * Taro适配器
@@ -71,8 +72,19 @@ export const taroAdapter = (opts: {
         timeout: opts.timeout,
         credentials,
         responseType: opts.responseType === 'text' ? 'text' : undefined,
+        enableChunked: opts.responseType === 'sse' ? true : requestOptions?.enableChunked,
       };
-      const result = await request(opts.onBeforeRequest?.(config) || config);
+      const task = request(opts.onBeforeRequest?.(config) || config);
+      if (opts.responseType === 'sse') {
+        const done = Promise.resolve(task).then((result) => {
+          const statusCode = getStatusCode(result);
+          if (statusCode >= 400) {
+            throw onFail(result, { uri: opts.uri, method: opts.method, statusCode });
+          }
+        });
+        return eventsFromChunkTask(task, done);
+      }
+      const result = await task;
 
       const statusCode = getStatusCode(result);
       if (statusCode >= 400) {

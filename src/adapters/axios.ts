@@ -1,5 +1,6 @@
 import type { OpenapiClientAdapter } from '../lib/adapter';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
+import { chunksFrom, parseEventStream, unsupportedSseError } from '../lib/sse';
 
 /**
  * axios 适配器
@@ -37,12 +38,26 @@ export const axiosAdapter = (
         headers: opts.headers,
         timeout: opts.timeout,
         withCredentials: credentials,
-        responseType: opts.responseType,
+        responseType: opts.responseType === 'sse' ? 'stream' : opts.responseType,
       };
 
-      const result = await axios.request(opts.onBeforeRequest?.(config) || config);
+      let result: AxiosResponse;
+      try {
+        result = await axios.request(opts.onBeforeRequest?.(config) || config);
+      } catch (error) {
+        if (opts.responseType === 'sse' && streamResponseUnsupported(error)) {
+          throw unsupportedSseError();
+        }
+        throw error;
+      }
 
+      if (opts.responseType === 'sse') return parseEventStream(chunksFrom(result.data));
       return returningData(result);
     },
   };
 };
+
+const streamResponseUnsupported = (error: unknown) =>
+  error instanceof Error &&
+  /responseType/i.test(error.message) &&
+  /stream/i.test(error.message);

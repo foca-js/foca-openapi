@@ -166,6 +166,39 @@ test('布尔值和数组 body 做 JSON 序列化', async () => {
   );
 });
 
+test('SSE 响应按事件返回', async () => {
+  spy.mockReset();
+  const payload = 'event: token\ndata: {"text":"hi"}\n\ndata: done\n\n';
+  spy.mockResolvedValueOnce({
+    ok: true,
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(payload));
+        controller.close();
+      },
+    }),
+    json: () => ({ foo: 'bar' }),
+    text: () => payload,
+  });
+  const adapter = fetchAdapter({ baseURL: 'http://example.com' });
+  const response = await adapter.request(
+    {
+      uri: '/sse',
+      method: 'get',
+      requestBodyType: 'application/json',
+      responseType: 'sse',
+      headers: {},
+    },
+    utils,
+  );
+  const events = [];
+  for await (const event of response) events.push(event);
+  expect(events).toEqual([
+    { event: 'token', data: { text: 'hi' } },
+    { event: 'message', data: 'done' },
+  ]);
+});
+
 test('Blob body 原样传递', async () => {
   const adapter = fetchAdapter({ baseURL: 'http://example.com' });
   const blob = new Blob(['file'], { type: 'application/octet-stream' });

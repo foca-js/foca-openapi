@@ -89,6 +89,7 @@
   },
   "dependencies": {
     "@scalar/openapi-types": "^0.9.10",
+    "eventsource-parser": "^4.1.3",
     "foca-axios": "^4.3.0",
     "listr2": "^11.4.1",
     "lodash-es": "^4.18.1",

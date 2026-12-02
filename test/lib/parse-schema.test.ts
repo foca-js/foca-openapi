@@ -161,12 +161,80 @@ describe('常规', () => {
   });
 });
 
+describe('contentSchema', () => {
+  test('普通响应保留字符串', () => {
+    const type = parseSchema(docs, {
+      type: 'string',
+      contentMediaType: 'application/json',
+      contentSchema: {
+        type: 'object',
+        required: ['text'],
+        properties: { text: { type: 'string' } },
+      },
+    });
+    expect(type).toBe('(string)');
+  });
+
+  test('SSE 把对象 contentSchema 收成解析后的类型', () => {
+    const ctx = createSchemaContext();
+    ctx.decodeContentSchema = true;
+    const type = parseSchema(
+      docs,
+      {
+        type: 'string',
+        contentMediaType: 'application/json',
+        contentSchema: {
+          type: 'object',
+          required: ['text'],
+          properties: { text: { type: 'string' } },
+        },
+      },
+      'response',
+      ctx,
+    );
+    expect(type).toBe('({ "text": (string) })');
+  });
+});
+
 describe('oneOf', () => {
   test('没有type', () => {
     const type = parseSchema(docs, {
       oneOf: [{ type: 'string' }, { type: 'boolean' }, { type: 'integer' }],
     });
     expect(type).toMatchInlineSnapshot(`"(((((string) | (boolean) | (number)))))"`);
+  });
+
+  test('discriminator.propertyName 把映射写进对应分支', () => {
+    const type = parseSchema(
+      {
+        ...docs,
+        components: {
+          schemas: {
+            Message: {
+              type: 'object',
+              required: ['text'],
+              properties: { text: { type: 'string' } },
+            },
+            Done: { type: 'object', properties: { reason: { type: 'string' } } },
+          },
+        },
+      },
+      {
+        oneOf: [
+          { $ref: '#/components/schemas/Message' },
+          { $ref: '#/components/schemas/Done' },
+        ],
+        discriminator: {
+          propertyName: 'event',
+          mapping: {
+            message: '#/components/schemas/Message',
+            done: '#/components/schemas/Done',
+          },
+        },
+      },
+    );
+    expect(type).toContain('& { "event": "message" }');
+    expect(type).toContain('& { "event": "done" }');
   });
 
   test('对象', () => {

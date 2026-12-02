@@ -188,6 +188,9 @@ importers:
       '@scalar/openapi-types':
         specifier: ^0.9.10
         version: 0.9.10
+      eventsource-parser:
+        specifier: ^4.1.3
+        version: 4.1.3
       foca-axios:
         specifier: ^4.3.0
         version: 4.3.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -2233,6 +2236,10 @@ packages:
   event-target-shim@5.0.1:
     resolution: {integrity: sha512-i/2XbnSz/uxRCU6+NdVJgKWDTM427+MqYbkQzD321DuCQJUqOuJKIA0IM2+W2xtYHdKOmZ4dR6fExsd4SXL+WQ==}
     engines: {node: '>=6'}
+
+  eventsource-parser@4.1.3:
+    resolution: {integrity: sha512-jZVIVilXZfAx6H20ZKKEj5dabbpD9ETmMj3uHsjMmgBzBHB6tsHrmdWB4mAiy3amtN6MOoVkfXRQu4wf1n88Rw==}
+    engines: {node: '>=22.12'}
 
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
@@ -5890,6 +5897,8 @@ snapshots:
   eta@4.6.0: {}
 
   event-target-shim@5.0.1: {}
+
+  eventsource-parser@4.1.3: {}
 
   expect-type@1.4.0: {}
 

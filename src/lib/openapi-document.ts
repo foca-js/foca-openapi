@@ -1,3 +1,5 @@
+import type { OpenAPIV3_2 } from '@scalar/openapi-types';
+
 export type OasSchemaObject = {
   $ref?: string;
   /** 取值为数组时是 3.1/3.2 */
@@ -21,6 +23,11 @@ export type OasSchemaObject = {
   oneOf?: readonly OasSchema[];
   anyOf?: readonly OasSchema[];
   allOf?: readonly OasSchema[];
+  discriminator?: OpenAPIV3_2.DiscriminatorObject;
+  /** 3.1/3.2，字符串内容的媒体类型 */
+  contentMediaType?: string;
+  /** 3.1/3.2，字符串内容解码后的结构 */
+  contentSchema?: OasSchema;
   /** default、minimum、example 等不参与生成的关键字 */
   [keyword: string]: unknown;
 };

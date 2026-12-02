@@ -69,6 +69,24 @@ import { fetchAdapter } from 'foca-openapi/adapters/fetch';
 
 现有适配器不够用时，可以实现自己的适配器，也可以提 issue。
 
+# SSE
+
+响应的媒体类型是 `text/event-stream` 时，生成的方法返回异步迭代，每一项的类型来自 `itemSchema`。`oneOf` 配上 `discriminator.propertyName: event` 后，`data` 会按事件名收窄。`data` 若是 JSON，结构写在 `contentSchema` 里。
+
+```typescript
+const events = await client.get('/chat');
+
+for await (const event of events) {
+  if (event.event === 'message') {
+    event.data.text;
+  }
+}
+```
+
+服务器没有写 `event` 时，值是 `message`。`data` 是 JSON 对象、数组或 `null` 时会解析成对应的值，其余内容保持字符串。断线后不会自动重连。
+
+浏览器和 Node 里用 fetch 就能逐条收到事件。axios 在 Node 里可以直接用；浏览器里要给它配上 fetch 适配器，默认的 XHR 会失败。Taro 和 uni-app 只在能分块返回的小程序端可用，例如微信小程序。当前环境读不到流时，这次调用会直接失败。
+
 # 多份文档
 
 一个项目要接入多份 OpenAPI 文档时，把配置写成数组。每份文档都要有唯一的 `projectName`：

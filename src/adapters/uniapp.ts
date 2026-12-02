@@ -1,5 +1,6 @@
 /// <reference types="@dcloudio/types" />
 import type { OpenapiClientAdapter } from '../lib/adapter';
+import { eventsFromChunkTask } from '../lib/sse';
 
 /**
  * uni-app适配器
@@ -78,7 +79,37 @@ export const uniappAdapter = (opts: {
         withCredentials: credentials,
         dataType: opts.responseType === 'json' ? 'json' : undefined,
         responseType: opts.responseType === 'text' ? 'text' : undefined,
+        enableChunked: opts.responseType === 'sse' ? true : requestOptions?.enableChunked,
       };
+      if (opts.responseType === 'sse') {
+        const prepared = opts.onBeforeRequest?.(config) || config;
+        let resolveDone: () => void;
+        let rejectDone: (error: unknown) => void;
+        const done = new Promise<void>((resolve, reject) => {
+          resolveDone = resolve;
+          rejectDone = reject;
+        });
+        const task = request({
+          ...prepared,
+          enableChunked: true,
+          success: (result) => {
+            const statusCode = getStatusCode(result);
+            if (statusCode >= 400) {
+              try {
+                rejectDone(
+                  onFail(result, { uri: opts.uri, method: opts.method, statusCode }),
+                );
+              } catch (error) {
+                rejectDone(error);
+              }
+              return;
+            }
+            resolveDone();
+          },
+          fail: (error) => rejectDone(error),
+        });
+        return eventsFromChunkTask(task, done);
+      }
       const result = await request(opts.onBeforeRequest?.(config) || config);
 
       const statusCode = getStatusCode(result);

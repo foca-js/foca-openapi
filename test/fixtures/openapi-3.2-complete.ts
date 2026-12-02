@@ -230,6 +230,32 @@ export const openapi32CompleteDocument = {
         type: 'null',
         description: '3.1/3.2 null 类型',
       },
+      SseMessageEvent: {
+        type: 'object',
+        required: ['event', 'data'],
+        properties: {
+          event: { type: 'string' },
+          data: {
+            type: 'string',
+            contentMediaType: 'application/json',
+            contentSchema: {
+              type: 'object',
+              required: ['text'],
+              properties: { text: { type: 'string' } },
+            },
+          },
+          id: { type: ['string', 'null'] },
+        },
+      },
+      SseDoneEvent: {
+        type: 'object',
+        required: ['event', 'data'],
+        properties: {
+          event: { type: 'string' },
+          data: { type: 'string' },
+          id: { type: ['string', 'null'] },
+        },
+      },
     },
     parameters: {
       PageQuery: {
@@ -1066,12 +1092,16 @@ export const openapi32CompleteDocument = {
                   type: 'string',
                 },
                 itemSchema: {
-                  type: 'object',
-                  required: ['event', 'data'],
-                  properties: {
-                    event: { type: 'string' },
-                    data: { type: ['string', 'object', 'null'] },
-                    id: { type: ['string', 'null'] },
+                  oneOf: [
+                    { $ref: '#/components/schemas/SseMessageEvent' },
+                    { $ref: '#/components/schemas/SseDoneEvent' },
+                  ],
+                  discriminator: {
+                    propertyName: 'event',
+                    mapping: {
+                      message: '#/components/schemas/SseMessageEvent',
+                      done: '#/components/schemas/SseDoneEvent',
+                    },
                   },
                 },
               },
