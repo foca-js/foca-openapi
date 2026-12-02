@@ -9,6 +9,10 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "moduleResolution": "Bundler",
+    "paths": {
+      "foca-openapi": ["./src/index.ts"],
+      "foca-openapi/*": ["./src/*"]
+    },
     "allowUnusedLabels": false,
     "allowUnreachableCode": false,
     "exactOptionalPropertyTypes": false,
