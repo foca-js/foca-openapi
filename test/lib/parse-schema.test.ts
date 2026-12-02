@@ -512,6 +512,30 @@ describe('readOnly / writeOnly', () => {
     );
   });
 
+  test('3.1/3.2 类型数组、const、元组、null', () => {
+    expect(parseSchema(docs, { type: ['string', 'null'], format: 'email' })).toBe(
+      '(string.Email | null)',
+    );
+    expect(parseSchema(docs, { type: ['string', 'integer', 'null'] })).toBe(
+      '((string) | (number) | null)',
+    );
+    expect(parseSchema(docs, { const: 'active' })).toBe('("active")');
+    expect(parseSchema(docs, { type: 'null' })).toBe('(null)');
+    expect(
+      parseSchema(docs, {
+        type: 'array',
+        prefixItems: [{ type: 'string' }, { type: 'integer' }],
+      }),
+    ).toBe('([(string), (number)])');
+    expect(
+      parseSchema(docs, {
+        type: 'array',
+        prefixItems: [{ type: 'string' }],
+        items: { type: 'boolean' },
+      }),
+    ).toBe('([(string), ...((boolean))[]])');
+  });
+
   test('$ref 上的 readOnly 以及与 $ref 同级的 writeOnly', () => {
     const document = getBasicDocument();
     document.components = {

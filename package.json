@@ -88,12 +88,12 @@
     }
   },
   "dependencies": {
+    "@scalar/openapi-types": "^0.9.10",
     "foca-axios": "^4.3.0",
     "listr2": "^11.4.1",
     "lodash-es": "^4.18.1",
     "minimist": "^1.2.8",
     "object-to-formdata": "^5.0.0",
-    "openapi-types": "^12.1.3",
     "prettier": "^3.10.1",
     "query-string": "^10.0.0",
     "tsx": "^4.23.15",
@@ -101,8 +101,8 @@
     "yoctocolors": "^2.2.0"
   },
   "devDependencies": {
-    "@aomex/console": "^3.30.7",
     "@aomex/common": "^3.30.7",
+    "@aomex/console": "^3.30.7",
     "@aomex/openapi": "^3.30.7",
     "@aomex/web": "^3.30.7",
     "@commitlint/cli": "^21.3.0",

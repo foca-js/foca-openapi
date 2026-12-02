@@ -1,6 +1,13 @@
 import type { utils } from '../utils';
 
-export const methods = <const>['get', 'post', 'put', 'patch', 'delete'];
+export const methods = <const>[
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+  'query', // 3.2
+];
 
 export type Methods = (typeof methods)[number];
 

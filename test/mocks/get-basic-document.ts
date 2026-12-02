@@ -1,8 +1,8 @@
-import type { OpenAPIV3 } from 'openapi-types';
+import type { OpenapiV3Document } from '../../src/lib/openapi-document';
 
 export const getBasicDocument = (
-  additional: OpenAPIV3.PathsObject = {},
-): OpenAPIV3.Document => {
+  additional: OpenapiV3Document['paths'] = {},
+): OpenapiV3Document => {
   return {
     openapi: '3.0.3',
     paths: {

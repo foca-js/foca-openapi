@@ -1,5 +1,5 @@
-import type { OpenAPIV3 } from 'openapi-types';
 import { camelCase, upperFirst } from 'lodash-es';
+import type { OasSchema, OasSchemaObject, OpenapiV3Document } from './openapi-document';
 import { refToObject } from './ref-to-object';
 import { generateComments } from './generate-comments';
 
@@ -46,41 +46,62 @@ const refTypeName = (ref: string, usage: SchemaUsage | undefined, ctx: SchemaCon
   return name;
 };
 
+const isSchemaObject = (schema: OasSchema): schema is OasSchemaObject =>
+  !!schema && typeof schema === 'object';
+
 const schemaFlag = (
-  raw: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
-  resolved: OpenAPIV3.SchemaObject,
+  raw: OasSchema,
+  resolved: OasSchema,
   flag: 'readOnly' | 'writeOnly',
 ) => {
-  if (flag in raw && (raw as OpenAPIV3.SchemaObject)[flag] !== undefined) {
-    return !!(raw as OpenAPIV3.SchemaObject)[flag];
-  }
-  return !!resolved[flag];
+  if (isSchemaObject(raw) && raw[flag] !== undefined) return !!raw[flag];
+  if (isSchemaObject(resolved)) return !!resolved[flag];
+  return false;
 };
 
-const omitProperty = (
-  raw: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
-  resolved: OpenAPIV3.SchemaObject,
-  usage?: SchemaUsage,
-) => {
+const omitProperty = (raw: OasSchema, resolved: OasSchema, usage?: SchemaUsage) => {
   if (usage === 'request' && schemaFlag(raw, resolved, 'readOnly')) return true;
   if (usage === 'response' && schemaFlag(raw, resolved, 'writeOnly')) return true;
   return false;
 };
 
+const typeNames = (schema: OasSchemaObject) => {
+  const { type } = schema;
+  if (typeof type === 'string') return [type];
+  if (Array.isArray(type))
+    return type.filter((item): item is string => typeof item === 'string');
+  return [];
+};
+
+/** 3.0 的 nullable，以及 3.1/3.2 写在 type 里的 null，都表示可以是 null */
+const isNullable = (schema: OasSchemaObject) =>
+  schema.nullable === true || typeNames(schema).includes('null');
+
+const literal = (value: unknown) => {
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    value === null
+  ) {
+    return JSON.stringify(value);
+  }
+  return 'unknown';
+};
+
 export const parseSchema = (
-  docs: OpenAPIV3.Document,
-  schema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject,
+  docs: OpenapiV3Document,
+  schema: OasSchema,
   usage?: SchemaUsage,
   ctx: SchemaContext = createSchemaContext(),
 ): string => {
-  if ('$ref' in schema && schema.$ref) {
-    return parseRef(docs, schema.$ref, usage, ctx);
-  }
-  return parseSchemaValue(docs, schema as OpenAPIV3.SchemaObject, usage, ctx);
+  if (typeof schema === 'boolean') return schema ? 'unknown' : 'never';
+  if (schema.$ref) return parseRef(docs, schema.$ref, usage, ctx);
+  return parseSchemaValue(docs, schema, usage, ctx);
 };
 
 const parseRef = (
-  docs: OpenAPIV3.Document,
+  docs: OpenapiV3Document,
   ref: string,
   usage: SchemaUsage | undefined,
   ctx: SchemaContext,
@@ -104,32 +125,62 @@ const parseRef = (
 };
 
 const parseSchemaValue = (
-  docs: OpenAPIV3.Document,
-  schema: OpenAPIV3.SchemaObject,
+  docs: OpenapiV3Document,
+  schema: OasSchemaObject,
   usage: SchemaUsage | undefined,
   ctx: SchemaContext,
 ): string => {
-  const parsed = schema;
-  const { ofType, nullable } = parseOf(docs, parsed, usage, ctx);
-
+  const { ofType, nullable } = parseOf(docs, schema, usage, ctx);
   if (ofType) return `(${ofType}${nullable})`;
 
-  if (parsed.enum?.length) {
-    return `(${parsed.enum.map((item) => (typeof item === 'number' || typeof item === 'boolean' ? item : `"${item}"`)).join(' | ')}${nullable})`;
+  // 3.1/3.2 const
+  if (schema.const !== undefined) {
+    const text = literal(schema.const);
+    const suffix = isNullable(schema) && text !== 'null' ? ' | null' : '';
+    return `(${text}${suffix})`;
   }
 
-  switch (parsed.type) {
+  const nullableSuffix = isNullable(schema) ? ' | null' : '';
+  if (schema.enum?.length) {
+    return `(${schema.enum.map((item) => (typeof item === 'number' || typeof item === 'boolean' ? item : `"${item}"`)).join(' | ')}${nullableSuffix})`;
+  }
+
+  const names = typeNames(schema).filter((name) => name !== 'null');
+  // 3.1/3.2 type 数组
+  if (names.length > 1) {
+    const parts = [
+      ...new Set(names.map((name) => renderTyped(docs, schema, name, '', usage, ctx))),
+    ];
+    return `(${parts.join(' | ')}${nullableSuffix})`;
+  }
+  if (names.length === 1) {
+    return renderTyped(docs, schema, names[0]!, nullableSuffix, usage, ctx);
+  }
+  // 3.1/3.2 单独的 null
+  if (typeNames(schema).includes('null')) return '(null)';
+  return 'unknown';
+};
+
+const renderTyped = (
+  docs: OpenapiV3Document,
+  schema: OasSchemaObject,
+  type: string,
+  nullable: string,
+  usage: SchemaUsage | undefined,
+  ctx: SchemaContext,
+): string => {
+  switch (type) {
     case 'boolean':
       return `(boolean${nullable})`;
     case 'integer':
     case 'number':
-      if (parsed.format === 'int64') {
+      if (schema.format === 'int64') {
         // bigint 在传输过程中会转为字符串
         return `(string.BigInt${nullable})`;
       }
       return `(number${nullable})`;
     case 'string':
-      switch (parsed.format) {
+      switch (schema.format) {
         case 'binary':
           return `(Blob${nullable})`;
         case 'date':
@@ -149,43 +200,78 @@ const parseSchemaValue = (
         default:
           return `(string${nullable})`;
       }
-
     case 'array':
-      return `((${parseSchema(docs, parsed.items, usage, ctx)})[]${nullable})`;
-    case 'object': {
-      const visibleProperties = Object.entries(parsed.properties || {}).filter(
-        ([, propSchema]) => {
-          return !omitProperty(propSchema, refToObject(docs, propSchema), usage);
-        },
-      );
-      const requiredProperties = (parsed.required || []).filter((key) =>
-        visibleProperties.some(([name]) => name === key),
-      );
-      const properties = visibleProperties.map(([key, propSchema]) => {
-        const schemaObj = refToObject(docs, propSchema);
-        return `${generateComments(schemaObj)}"${key}"${requiredProperties.includes(key) ? '' : '?'}: ${parseSchema(docs, propSchema, usage, ctx)}`;
-      });
-
-      let additionalType: string = '';
-      if (parsed.additionalProperties === true) {
-        additionalType = `{ [key: string]: unknown; }`;
-      } else if (typeof parsed.additionalProperties === 'object') {
-        additionalType = `{ [key: string]: ${parseSchema(docs, parsed.additionalProperties, usage, ctx)} }`;
-      }
-      if (additionalType) {
-        additionalType = ' & ' + additionalType;
-      }
-
-      return `({ ${properties.join(';')} }${additionalType}${nullable})`;
-    }
+      return renderArray(docs, schema, nullable, usage, ctx);
+    case 'object':
+      return renderObject(docs, schema, nullable, usage, ctx);
     default:
       return 'unknown';
   }
 };
 
+const renderArray = (
+  docs: OpenapiV3Document,
+  schema: OasSchemaObject,
+  nullable: string,
+  usage: SchemaUsage | undefined,
+  ctx: SchemaContext,
+) => {
+  // 3.1/3.2 prefixItems
+  if (schema.prefixItems?.length) {
+    const head = schema.prefixItems.map((item) => parseSchema(docs, item, usage, ctx));
+    if (schema.items && schema.items !== true) {
+      return `([${head.join(', ')}, ...(${parseSchema(docs, schema.items, usage, ctx)})[]]${nullable})`;
+    }
+    if (schema.items === true) {
+      return `([${head.join(', ')}, ...unknown[]]${nullable})`;
+    }
+    return `([${head.join(', ')}]${nullable})`;
+  }
+
+  const items = schema.items == null || schema.items === true ? {} : schema.items;
+  return `((${parseSchema(docs, items, usage, ctx)})[]${nullable})`;
+};
+
+const renderObject = (
+  docs: OpenapiV3Document,
+  schema: OasSchemaObject,
+  nullable: string,
+  usage: SchemaUsage | undefined,
+  ctx: SchemaContext,
+) => {
+  const visibleProperties = Object.entries(schema.properties || {}).filter(
+    ([, propSchema]) => {
+      if (propSchema == null || typeof propSchema === 'boolean') return true;
+      return !omitProperty(propSchema, refToObject(docs, propSchema), usage);
+    },
+  );
+  const requiredProperties = (schema.required || []).filter((key) =>
+    visibleProperties.some(([name]) => name === key),
+  );
+  const properties = visibleProperties.map(([key, propSchema]) => {
+    if (propSchema == null) return `"${key}"?: unknown`;
+    if (typeof propSchema === 'boolean') {
+      return `"${key}"${requiredProperties.includes(key) ? '' : '?'}: ${propSchema ? 'unknown' : 'never'}`;
+    }
+    const schemaObj = refToObject(docs, propSchema);
+    const comment = isSchemaObject(schemaObj) ? generateComments(schemaObj) : '';
+    return `${comment}"${key}"${requiredProperties.includes(key) ? '' : '?'}: ${parseSchema(docs, propSchema, usage, ctx)}`;
+  });
+
+  let additionalType = '';
+  if (schema.additionalProperties === true) {
+    additionalType = `{ [key: string]: unknown; }`;
+  } else if (typeof schema.additionalProperties === 'object') {
+    additionalType = `{ [key: string]: ${parseSchema(docs, schema.additionalProperties, usage, ctx)} }`;
+  }
+  if (additionalType) additionalType = ' & ' + additionalType;
+
+  return `({ ${properties.join(';')} }${additionalType}${nullable})`;
+};
+
 const parseOf = (
-  docs: OpenAPIV3.Document,
-  schema: OpenAPIV3.SchemaObject,
+  docs: OpenapiV3Document,
+  schema: OasSchemaObject,
   usage: SchemaUsage | undefined,
   ctx: SchemaContext,
 ): { nullable: string; ofType: string } => {
@@ -206,18 +292,22 @@ const parseOf = (
       .concat(anyOf)
       .concat(allOf)
       .map((item) => {
-        const { nullable: itemNullable } = refToObject(docs, item);
-        if (itemNullable !== undefined) return itemNullable;
+        const resolved = refToObject(docs, item);
+        if (resolved && typeof resolved === 'object' && resolved.nullable !== undefined) {
+          return resolved.nullable;
+        }
         return nullable;
       }),
   );
   const additionalMergeOpts = nullableSet.size > 1 ? { nullable } : {};
 
-  const parseBranch = (item: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject) => {
-    if ('$ref' in item && item.$ref) return parseSchema(docs, item, usage, ctx);
+  const parseBranch = (item: OasSchema) => {
+    if (isSchemaObject(item) && item.$ref) return parseSchema(docs, item, usage, ctx);
+    const resolved = refToObject(docs, item);
+    if (!isSchemaObject(resolved)) return parseSchema(docs, resolved, usage, ctx);
     return parseSchema(
       docs,
-      { ...rest, ...additionalMergeOpts, ...refToObject(docs, item) },
+      { ...rest, ...additionalMergeOpts, ...resolved },
       usage,
       ctx,
     );

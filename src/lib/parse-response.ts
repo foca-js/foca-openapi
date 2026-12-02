@@ -1,23 +1,29 @@
-import type { OpenAPIV3 } from 'openapi-types';
 import { parseSchema, type SchemaContext } from './parse-schema';
 import { refToObject } from './ref-to-object';
+import {
+  mediaSchema,
+  type OasOperation,
+  type OasResponse,
+  type OpenapiV3Document,
+} from './openapi-document';
 
 export const parseResponse = (
-  docs: OpenAPIV3.Document,
-  methodItem: OpenAPIV3.OperationObject,
+  docs: OpenapiV3Document,
+  methodItem: OasOperation,
   ctx?: SchemaContext,
 ) => {
   const response = refToObject(docs, methodItem.responses || {});
   const filteredResponse = Object.entries(response)
     .filter(([code]) => code.startsWith('2') || code === 'default')
-    .map(([_, schema]) => refToObject(docs, schema));
+    .map(([, schema]) => refToObject(docs, schema))
+    .filter((item): item is OasResponse => !!item && typeof item === 'object');
 
   const contentTypes = filteredResponse
     .flatMap((item) => Object.keys(item.content || {}))
     .filter((item) => item !== '*/*');
   const types = filteredResponse
     .flatMap((item) => Object.values(item.content || {}))
-    .map((item) => item.schema)
+    .map((item) => mediaSchema(item))
     .filter((schema) => !!schema)
     .map((schema) => parseSchema(docs, schema, 'response', ctx));
 

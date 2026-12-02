@@ -307,6 +307,41 @@ test('所有结构都不是必填时，optional=true', () => {
   `);
 });
 
+test('querystring 表示整段 query', () => {
+  const docs = getBasicDocument({
+    '/': {
+      get: {
+        parameters: [
+          {
+            name: 'ignored',
+            in: 'querystring',
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['status'],
+                  properties: {
+                    status: { type: 'string' },
+                    q: { type: ['string', 'null'] },
+                  },
+                },
+              },
+            },
+          },
+        ],
+        responses: {},
+      },
+    },
+  });
+  expect(parseParameters(docs, docs.paths['/']!, docs.paths['/']!.get!, 'query')).toEqual(
+    {
+      optional: false,
+      types: ['({ "status": (string);"q"?: (string | null) })'],
+    },
+  );
+});
+
 test('包含描述', () => {
   const docs = getBasicDocument({
     '/': {

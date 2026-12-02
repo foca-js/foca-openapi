@@ -7,6 +7,7 @@ export const getBasicMetas = (merge?: Partial<Metas>): Metas => {
     put: [],
     patch: [],
     delete: [],
+    query: [],
     ...merge,
   };
 };

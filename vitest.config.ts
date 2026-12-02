@@ -15,6 +15,9 @@ export default defineConfig({
     },
     maxConcurrency: 1,
     fileParallelism: false,
+    sequence: {
+      concurrent: false,
+    },
     logHeapUsage: true,
     environment: 'node',
     globals: true,

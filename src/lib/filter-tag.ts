@@ -1,9 +1,9 @@
-import type { OpenAPIV3 } from 'openapi-types';
 import type { OpenapiClientConfig } from '../define-config';
 import { methods } from './adapter';
 import { intersection } from 'lodash-es';
+import type { OpenapiV3Document } from './openapi-document';
 
-export const filterTag = (docs: OpenAPIV3.Document, config: OpenapiClientConfig) => {
+export const filterTag = (docs: OpenapiV3Document, config: OpenapiClientConfig) => {
   if (!config.includeTag) return;
   const tags = Array.isArray(config.includeTag) ? config.includeTag : [config.includeTag];
   if (!tags.length) return;

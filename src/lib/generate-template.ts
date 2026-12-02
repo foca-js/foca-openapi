@@ -1,4 +1,3 @@
-import type { OpenAPIV3 } from 'openapi-types';
 import { upperFirst, camelCase, snakeCase } from 'lodash-es';
 import { documentToMeta, type Metas } from './document-to-meta';
 import { methods } from './adapter';
@@ -6,6 +5,7 @@ import prettier from 'prettier';
 import { generateComments } from './generate-comments';
 import type { OpenapiClientConfig } from '../define-config';
 import { pickContentTypes } from './template';
+import type { OpenapiV3Document } from './openapi-document';
 
 const inputsOptional = (meta: {
   query: { optional: boolean };
@@ -19,7 +19,7 @@ const inputsOptional = (meta: {
   (meta.header?.optional ?? true);
 
 export const generateTemplate = async (
-  docs: OpenAPIV3.Document,
+  docs: OpenapiV3Document,
   config: Pick<
     OpenapiClientConfig,
     'projectName' | 'classMode' | 'rpcName' | 'looseInputNumber'
@@ -33,10 +33,11 @@ export const generateTemplate = async (
   } = config;
   const className = `OpenapiClient${upperFirst(camelCase(projectName))}`;
   const metas = documentToMeta(docs, rpcName, looseInputNumber);
+  const fixedQuery = classMode === 'rest' && supportsQuery(docs);
 
   const classTpl =
     classMode === 'rest'
-      ? generateMethodModeClass(className, metas)
+      ? generateMethodModeClass(className, metas, fixedQuery)
       : classMode === 'rpc-group'
         ? generateRpcModelClassWithGroup(className, metas)
         : generateRpcModelClass(className, metas);
@@ -44,7 +45,7 @@ export const generateTemplate = async (
   let content = `
     ${generateNamespaceTpl(className, metas)}
     ${classTpl}
-    ${generatePathRelationTpl(className, metas)}
+    ${generatePathRelationTpl(className, metas, fixedQuery)}
     ${generateContentTypeTpl(metas)}
 `;
 
@@ -97,12 +98,26 @@ export namespace ${className} {
 }`;
 };
 
-export const generateMethodModeClass = (className: string, metas: Metas) => {
+/** 3.2 才有 QUERY；rest 下固定生成，没有操作时路径表为空 */
+const supportsQuery = (docs: OpenapiV3Document) =>
+  typeof docs.openapi === 'string' && docs.openapi.startsWith('3.2');
+
+const visibleRestMethod = (
+  metas: Metas,
+  method: (typeof methods)[number],
+  fixedQuery: boolean,
+) => (fixedQuery && method === 'query') || metas[method].length > 0;
+
+export const generateMethodModeClass = (
+  className: string,
+  metas: Metas,
+  fixedQuery = false,
+) => {
   return `
 export class ${className}<T extends object = object> extends BaseOpenapiClient<T> {
   ${methods
     .map((method) => {
-      if (!metas[method].length) return '';
+      if (!visibleRestMethod(metas, method, fixedQuery)) return '';
 
       const uris = metas[method].map((meta) => meta.uri);
       const optionalUris = metas[method]
@@ -218,10 +233,15 @@ export const generateContentTypeTpl = (metas: Metas) => {
   `;
 };
 
-export const generatePathRelationTpl = (className: string, metas: Metas) => {
+export const generatePathRelationTpl = (
+  className: string,
+  metas: Metas,
+  fixedQuery = false,
+) => {
   return methods
     .map((method) => {
-      if (!metas[method].length) return '';
+      const visible = visibleRestMethod(metas, method, fixedQuery);
+      if (!visible) return '';
 
       return `
 interface ${className}_${method}_paths {

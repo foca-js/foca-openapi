@@ -31,7 +31,7 @@ export const axiosAdapter = (
             : undefined;
       const config: AxiosRequestConfig = {
         url: opts.uri,
-        method: opts.method,
+        method: opts.method as AxiosRequestConfig['method'],
         params: opts.query,
         data: body,
         headers: opts.headers,

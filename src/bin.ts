@@ -4,7 +4,6 @@ import timers from 'node:timers/promises';
 import { Listr } from 'listr2';
 import minimist from 'minimist';
 import colors from 'yoctocolors';
-import { OpenAPIV3 } from 'openapi-types';
 import type { OpenapiClientConfig } from './define-config';
 import { pathToOpenapi } from './lib/path-to-openapi';
 import { saveToFile } from './lib/save-to-file';
@@ -13,6 +12,7 @@ import { filterTag } from './lib/filter-tag';
 import { filterUri } from './lib/filter-uri';
 import { readConfig } from './lib/read-config';
 import { SilentSpinner } from './silent-spinner';
+import type { OpenapiV3Document } from './lib/openapi-document';
 
 const argv = minimist(process.argv.slice(2), {
   alias: { config: ['c'], env: ['e'] },
@@ -26,7 +26,7 @@ const toArray = (value: any) => (Array.isArray(value) ? value : [value]);
 
 const spinner = (silent ? new SilentSpinner([]) : new Listr([])) as Listr<{
   configs: OpenapiClientConfig[];
-  docs: OpenAPIV3.Document[];
+  docs: OpenapiV3Document[];
   projects: Record<string, string>;
 }>;
 

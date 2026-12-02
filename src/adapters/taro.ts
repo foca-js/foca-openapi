@@ -1,4 +1,4 @@
-import type { Methods, OpenapiClientAdapter } from '../lib/adapter';
+import type { OpenapiClientAdapter } from '../lib/adapter';
 import type Taro from '@tarojs/taro';
 
 /**
@@ -65,7 +65,7 @@ export const taroAdapter = (opts: {
       const config: Taro.request.Option = {
         ...requestOptions,
         url: baseURL + utils.uriConcatQuery(opts.uri, opts.query),
-        method: opts.method.toUpperCase() as `${Uppercase<Methods>}`,
+        method: opts.method.toUpperCase() as NonNullable<Taro.request.Option['method']>,
         data: body,
         header: { ...requestOptions?.header, ...opts.headers },
         timeout: opts.timeout,

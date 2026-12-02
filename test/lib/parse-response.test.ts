@@ -113,6 +113,38 @@ test('response 上下文去掉 writeOnly 字段', () => {
   expect(result.response.types[0]).toBe('({ "id": (number);"name"?: (string) })');
 });
 
+test('itemSchema 作为顺序响应的类型', () => {
+  const docs = getBasicDocument({
+    '/': {
+      get: {
+        responses: {
+          200: {
+            description: '',
+            content: {
+              'text/event-stream': {
+                schema: { type: 'string' },
+                itemSchema: {
+                  type: 'object',
+                  required: ['event'],
+                  properties: {
+                    event: { type: 'string' },
+                    data: { type: ['string', 'null'] },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const result = parseResponse(docs, docs.paths['/']!.get!);
+  expect(result.responseTypes).toEqual(['text/event-stream']);
+  expect(result.response.types).toEqual([
+    '({ "event": (string);"data"?: (string | null) })',
+  ]);
+});
+
 test('*/* 类型被忽略', () => {
   const docs = getBasicDocument({
     '/': {

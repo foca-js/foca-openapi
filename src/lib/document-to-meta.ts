@@ -1,4 +1,3 @@
-import type { OpenAPIV3 } from 'openapi-types';
 import { methods, type Methods } from './adapter';
 import { snakeCase } from 'lodash-es';
 import { parseParameters } from './parse-parameters';
@@ -6,6 +5,7 @@ import { parseRequestBody } from './parse-request-body';
 import { parseResponse } from './parse-response';
 import { createSchemaContext, type SchemaAlias } from './parse-schema';
 import type { OpenapiClientConfig } from '../define-config';
+import type { OpenapiV3Document } from './openapi-document';
 
 export type Metas = Record<
   Methods,
@@ -31,7 +31,7 @@ export type Metas = Record<
 };
 
 export const documentToMeta = (
-  docs: OpenAPIV3.Document,
+  docs: OpenapiV3Document,
   rpcName: OpenapiClientConfig['rpcName'],
   looseInputNumber?: boolean,
 ) => {
@@ -41,6 +41,7 @@ export const documentToMeta = (
     put: [],
     patch: [],
     delete: [],
+    query: [],
   };
   const ctx = createSchemaContext();
 

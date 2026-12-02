@@ -1,4 +1,4 @@
-import type { OpenAPIV3 } from 'openapi-types';
+import type { OpenapiV3Document } from './lib/openapi-document';
 
 export interface OpenapiClientConfig {
   /**
@@ -27,7 +27,7 @@ export interface OpenapiClientConfig {
   projectName?: string;
   /**
    * 类的生成方式。默认值：`rest`
-   * - `rest`       仅生成 **get|post|put|patch|delete** 几个固定方法，uri作为第一个参数传入。
+   * - `rest`       生成 **get|post|put|patch|delete**。OpenAPI 3.2 再固定生成 **query**，没有 QUERY 操作时路径表为空。uri 作为第一个参数传入。
    * - `rpc`        把 method+uri 拼接成一个方法。
    * - `rpc-group`  在rpc模式的基础上，根据tags把方法归类到不同的分组中。如果没有提供tags，则默认合并到`default`分组
    *
@@ -69,7 +69,7 @@ export interface OpenapiClientConfig {
   /**
    * 加载完openapi文档后的事件，允许直接对文档进行修改
    */
-  onDocumentLoaded?: (doc: OpenAPIV3.Document) => OpenAPIV3.Document | void;
+  onDocumentLoaded?: (doc: OpenapiV3Document) => OpenapiV3Document | void;
   /**
    * 输出文件路径。
    *

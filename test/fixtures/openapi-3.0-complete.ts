@@ -1,10 +1,10 @@
-import type { OpenAPIV3 } from 'openapi-types';
+import type { OpenapiV3Document } from '../../src/lib/openapi-document';
 
 /**
  * 覆盖 OpenAPI 3.0 全类型、组合与刁钻场景的完整文档 fixture。
  * 用于 generateTemplate 快照回归。
  */
-export const openapi30CompleteDocument: OpenAPIV3.Document = {
+export const openapi30CompleteDocument = {
   openapi: '3.0.3',
   info: {
     title: 'OpenAPI 3.0 Complete Fixture',
@@ -976,4 +976,4 @@ export const openapi30CompleteDocument: OpenAPIV3.Document = {
       },
     },
   },
-};
+} as OpenapiV3Document;

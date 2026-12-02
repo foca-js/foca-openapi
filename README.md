@@ -1,6 +1,6 @@
 # foca-openapi
 
-使用openapi文档生成请求服务。支持 **Openapi 3.0**
+根据 OpenAPI 文档生成带类型的请求客户端，支持 **OpenAPI 3.0、3.1、3.2**。
 
 [![npm peer typescript version](https://img.shields.io/npm/dependency-version/foca-openapi/peer/typescript?logo=typescript)](https://github.com/microsoft/TypeScript)
 [![GitHub Workflow Status (branch)](https://img.shields.io/github/actions/workflow/status/foca-js/foca-openapi/test.yml?branch=main&label=test&logo=vitest)](https://github.com/foca-js/foca-openapi/actions)
@@ -20,28 +20,28 @@ pnpm add foca-openapi
 
 ## 1. 创建配置文件
 
-在项目根目录下创建一个名为 `openapi.config.ts` 的文件
+在项目根目录添加 `openapi.config.ts`：
 
 ```typescript
 import { defineConfig } from 'foca-openapi';
 
 export default defineConfig({
-  // 可以是本地路径，也可以是远程地址
+  // 本地路径或远程地址，支持 JSON、YAML
   url: 'http://domain.com/openapi.json',
 });
 ```
 
-## 2. 执行指令
-
-指令的作用是把openapi文档转换为前端服务，生成的文件会自动放到 src/openapi 目录
+## 2. 生成客户端
 
 ```bash
 npx openapi
 ```
 
-## 3. 创建服务
+命令会读取 OpenAPI 文档并生成类型化客户端，默认写到 `src/openapi`。
 
-使用合适的请求适配器创建好服务后，就可以导出给各个模块使用了
+## 3. 创建实例
+
+选一个适配器创建客户端，再导出给业务代码使用：
 
 ```typescript
 // ./src/openapi/index.ts
@@ -56,19 +56,22 @@ export { OpenapiClient };
 
 # 适配器
 
-引入形式
-`import { xxAdapter } from 'foca-openapi/adapters/xx';`
+```typescript
+import { fetchAdapter } from 'foca-openapi/adapters/fetch';
+```
 
-当前已内置多个适配器，可满足大部分需求。如果无法满足项目需求则可以自行创建适配器（或者提issue）
+内置适配器：
 
 - axios
 - fetch
 - taro
 - uniapp
 
-# 多配置场景
+现有适配器不够用时，可以实现自己的适配器，也可以提 issue。
 
-如果一个项目需要融合多个openapi文档，则可以用数组的形式配置
+# 多份文档
+
+一个项目要接入多份 OpenAPI 文档时，把配置写成数组。每份文档都要有唯一的 `projectName`：
 
 ```typescript
 // openapi.config.ts
@@ -77,18 +80,16 @@ import { defineConfig } from 'foca-openapi';
 export default defineConfig([
   {
     url: 'http://domain.com/openapi_1.json',
-    // 项目名称，必须是唯一的值
     projectName: 'foo',
   },
   {
     url: 'http://domain.com/openapi_2.json',
-    // 项目名称，必须是唯一的值
     projectName: 'bar',
   },
 ]);
 ```
 
-执行指令后就会生成两个类
+生成后会得到两个类：
 
 ```typescript
 // ./src/openapi/index.ts
@@ -101,18 +102,18 @@ export const barClient = new OpenapiClientBar(adapter2);
 export { OpenapiClientFoo, OpenapiClientBar };
 ```
 
-# CLI选项
+# 命令行
 
-## 环境变量
+## 按环境切换文档
 
-不同运行环境下，可能需要使用不同的服务端，比如开发一套服务，生产一套服务。因此执行指令时可以传入`-env`参数
+开发和生产可以使用不同的服务地址。执行时传入 `--env`：
 
 ```bash
 npx openapi --env development
 npx openapi --env production
 ```
 
-配置文件使用回调函数的形式接收环境变量，并返回配置
+配置写成函数，就能按环境返回不同文档：
 
 ```typescript
 import { defineConfig } from 'foca-openapi';
@@ -127,91 +128,93 @@ export default defineConfig((env) => {
 });
 ```
 
-## 静默模式
+未传 `--env` 时，使用 `NODE_ENV`，再没有则按 `development` 处理。
 
-如果不希望屏幕上有文字输出，则使用`--silent`参数
+## 静默输出
+
+不需要终端进度时加上 `--silent`：
 
 ```bash
 npx openapi --silent
 ```
 
-## 指定文件
+## 指定配置文件
 
-默认配置文件：`openapi.config.ts`，可以使用`--config`指定新的文件
+默认读取 `openapi.config.ts`。换文件时使用 `--config`：
 
 ```bash
 npx openapi --config my-custom.config.ts
 ```
 
-# 参数
+# 配置项
 
 ### url
 
-类型：`string`<br>
+类型：`string`
 
-openapi本地或者远程文件，支持格式：`yaml | json`
+OpenAPI 文档的本地路径或远程地址，支持 JSON 和 YAML。
 
 ### outputFile
 
-类型 `string`<br>
+类型：`string`
 
-输出文件路径
+生成文件的输出路径。
 
-- 如果没有配置项目名，默认值：`./src/openapi/openapi.ts`
-- 如果配置了项目名，默认值：`./src/openapi/${projectName}.ts`
+- 未设置 `projectName` 时，默认 `./src/openapi/openapi.ts`
+- 设置了 `projectName` 时，默认 `./src/openapi/${projectName}.ts`
 
 ### includeUriPrefix
 
 类型：`string | string[] | RegExp | RegExp[]`
 
-过滤指定路由前缀的接口
+只保留匹配这些路径前缀的接口。
 
 ### includeTag
 
 类型：`string | string[]`
 
-过滤指定标签
+只保留带这些标签的接口。
 
 ### projectName
 
 类型：`string`
 
-项目名称，提供多个openapi路径时必须填写。比如项目名为`demo`，则导出的类为`OpenapiClientDemo`
+项目名称。配置多份文档时必填，且彼此不能重复。名称为 `demo` 时，生成的类是 `OpenapiClientDemo`。
 
 ### classMode
 
-类型：`'rest' | 'rpc' | 'rpc-group'`<br>
+类型：`'rest' | 'rpc' | 'rpc-group'`  
 默认值：`'rest'`
 
-类的生成方式。
+客户端的生成方式。
 
-| 模式      | 描述                                                                                                    | 优点                                         |
-| --------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| rest      | 仅生成统一的 **get,post,put,patch,delete** 几个方法<br>参考：[rest-mode.js](./openapi/rest-mode.js)     | 1. 运行时代码少<br>2. 不暴露接口，安全性高   |
-| rpc       | 把 method+uri 拼接成一个新方法<br>参考：[rpc-mode.js](./openapi/rpc-mode.js)                            | 1. 拥有独立的注释文档<br>2. 接口平铺一目了然 |
-| rpc-group | 基于rpc模式，根据tags把方法归类到不同的分组中<br>参考：[rpc-group-mode.js](./openapi/rpc-group-mode.js) | 1. 拥有独立的注释文档<br>2. 排列类似在线文档 |
+| 模式      | 说明                                                                                                                                                             | 适合的情况                             |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| rest      | 按 HTTP 方法生成 `get`、`post`、`put`、`patch`、`delete`。OpenAPI 3.2 还会固定生成 `query`，路径作为第一个参数。<br>示例：[rest-mode.js](./openapi/rest-mode.js) | 生成代码更少，调用处不写出具体路径     |
+| rpc       | 每个接口生成一个方法，方法名由方法和路径拼出。<br>示例：[rpc-mode.js](./openapi/rpc-mode.js)                                                                     | 每个接口自带注释，方法平铺、便于查找   |
+| rpc-group | 在 rpc 的基础上，按 tag 把方法分到不同分组。<br>示例：[rpc-group-mode.js](./openapi/rpc-group-mode.js)                                                           | 每个接口自带注释，分组方式接近在线文档 |
 
 ```typescript
 const client = new OpenapiClient();
 
-// rest模式
+// rest
 await client.get('/users/{id}', opts);
-// rpc模式
+// rpc
 await client.getUsersById(opts);
-// rpc-group模式
+// rpc-group
 await client.user.getUsersById(opts);
 ```
 
-**注意**：rpc-group模式下，如果没有提供tags，则默认合并到`default`分组
+接口没有 tag 时，`rpc-group` 会把它放进 `default` 分组。OpenAPI 3.2 的 `query` 在没有 `QUERY` 操作时仍然会生成，只是没有可调用的路径。
 
 ### rpcName
 
-类型：`'method+uri' | 'operationId'`<br>
+类型：`'method+uri' | 'operationId'`  
 默认值：`'method+uri'`
 
-指定在rpc(-group)模式下方法名的生成规则。
+`rpc` 和 `rpc-group` 的方法名规则。
 
-假设有这么一段openapi文档：
+下面这份文档：
 
 ```json
 {
@@ -227,27 +230,26 @@ await client.user.getUsersById(opts);
 }
 ```
 
-1. 如果以 `method+uri` 的形式生成，则效果为：`openapi.getSomeClientUsers()`
-2. 如果以 `operationId` 的形式生成，则效果为：`openapi.listUsers()`
+- `method+uri` 生成 `client.getSomeClientUsers()`
+- `operationId` 生成 `client.listUsers()`
 
-**注意**：如果operationId字段不存在，则仍以`method+uri`的规则生成
+接口没有 `operationId` 时，仍按 `method+uri` 命名。
 
 ### looseInputNumber
 
-类型：`boolean`<br>
+类型：`boolean`  
 默认值：`false`
 
-开启后，`query`和`params`对象中的属性类型，`number`会被解析为`number | string`。<br>
-不管是否开启都不会对请求造成影响，因为最终都会拼接到请求链接上变成一段完整的uri。
+开启后，`query` 和 `params` 里的 `number` 会放宽成 `number | string`。请求发出前这些值都会拼进 URL，所以运行时行为不变。
 
 ```typescript
 // http://host:port/users/1?tag=234
-openapi.getUsersById({ params: { id: 1 }, query: { tag: 234 } });
-openapi.getUsersById({ params: { id: '1' }, query: { tag: '234' } });
+client.getUsersById({ params: { id: 1 }, query: { tag: 234 } });
+client.getUsersById({ params: { id: '1' }, query: { tag: '234' } });
 ```
 
 ### onDocumentLoaded
 
 类型：`(docs: Document) => Document | void`
 
-加载完openapi文档后的事件，允许直接对文档进行修改，或者返回新的文档
+文档加载完成、开始生成之前调用。可以直接改传入的文档，也可以返回一份新文档。
