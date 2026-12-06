@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.4.1](https://github.com/foca-js/foca-openapi/compare/2.4.0...2.4.1) (2026-12-06)
+
+### Bug Fixes
+
+* 在包含2xx响应时不应该继续包含default响应 ([c1ee3e0](https://github.com/foca-js/foca-openapi/commit/c1ee3e0d97ea1e10d228c3e8caee47d2ff58a660))
+
 # [2.4.0](https://github.com/foca-js/foca-openapi/compare/2.3.4...2.4.0) (2026-12-02)
 
 ### Bug Fixes
