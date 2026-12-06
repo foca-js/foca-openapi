@@ -100,21 +100,15 @@ export namespace OpenapiClientComplete {
     createdAt: string.DateTime;
     updatedAt?: string.DateTime | null;
   } & { body: string; authorId?: string.BigInt };
-  export type GetEdgeDeepResponse =
-    | {
-        level1?: {
-          level2?: {
-            id: number;
-            name?: string | null;
-            children?: { id: number; leaf?: boolean }[] | null;
-          }[];
-        };
-      }
-    | {
-        code: number;
-        message: string;
-        details?: ({} & { [key: string]: unknown }) | null;
-      };
+  export type GetEdgeDeepResponse = {
+    level1?: {
+      level2?: {
+        id: number;
+        name?: string | null;
+        children?: { id: number; leaf?: boolean }[] | null;
+      }[];
+    };
+  };
   export type GetEdgeCommentsResponse = {
     /**
 * 含结束符 *\/ 以及多行

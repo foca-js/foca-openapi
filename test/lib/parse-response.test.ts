@@ -83,6 +83,64 @@ test('只保留2xx状态', () => {
   `);
 });
 
+test('有2xx时丢弃default', () => {
+  const docs = getBasicDocument({
+    '/': {
+      get: {
+        responses: {
+          200: {
+            description: '',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { foo: { type: 'string' } } },
+              },
+            },
+          },
+          default: {
+            description: '',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { error: { type: 'string' } } },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const result = parseResponse(docs, docs.paths['/']!.get!);
+  expect(result.response.types).toEqual(['({ "foo"?: (string) })']);
+});
+
+test('无2xx时回退使用default', () => {
+  const docs = getBasicDocument({
+    '/': {
+      get: {
+        responses: {
+          400: {
+            description: '',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { bad: { type: 'string' } } },
+              },
+            },
+          },
+          default: {
+            description: '',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { ok: { type: 'string' } } },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const result = parseResponse(docs, docs.paths['/']!.get!);
+  expect(result.response.types).toEqual(['({ "ok"?: (string) })']);
+});
+
 test('response 上下文去掉 writeOnly 字段', () => {
   const docs = getBasicDocument({
     '/': {

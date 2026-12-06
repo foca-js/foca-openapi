@@ -15,8 +15,13 @@ export const parseResponse = (
   ctx?: SchemaContext,
 ) => {
   const response = refToObject(docs, methodItem.responses || {});
-  const filteredResponse = Object.entries(response)
-    .filter(([code]) => code.startsWith('2') || code === 'default')
+  const entries = Object.entries(response);
+  const successEntries = entries.filter(([code]) => code.startsWith('2'));
+  // 有 2xx 时丢弃 default（通常表示错误）；仅无 2xx 时才回退用 default
+  const selectedEntries = successEntries.length
+    ? successEntries
+    : entries.filter(([code]) => code === 'default');
+  const filteredResponse = selectedEntries
     .map(([, schema]) => refToObject(docs, schema))
     .filter((item): item is OasResponse => !!item && typeof item === 'object');
 
